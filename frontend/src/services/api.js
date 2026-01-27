@@ -34,22 +34,22 @@ export const createStaff = (data) => api.post('/staff/', data);
 export const updateStaff = (id, data) => api.put(`/staff/${id}/`, data);
 
 // Shifts
-export const getShifts = (eventId) => api.get('/staff/shifts', { params: { event_id: eventId } });
-export const createShift = (data) => api.post('/staff/shifts', data);
-export const assignStaffToShift = (data) => api.post('/staff/shifts/assign', data);
+export const getShifts = (eventId) => api.get('/staff/shifts/', { params: { event_id: eventId } });
+export const createShift = (data) => api.post('/staff/shifts/', data);
+export const assignStaffToShift = (data) => api.post('/staff/shifts/assign/', data);
 
 // Inventory
-export const getItems = () => api.get('/inventory/items');
-export const getItem = (id) => api.get(`/inventory/items/${id}`);
-export const createItem = (data) => api.post('/inventory/items', data);
-export const updateItem = (id, data) => api.put(`/inventory/items/${id}`, data);
-export const getLowStockItems = () => api.get('/inventory/items/alerts/low-stock');
+export const getItems = () => api.get('/inventory/items/');
+export const getItem = (id) => api.get(`/inventory/items/${id}/`);
+export const createItem = (data) => api.post('/inventory/items/', data);
+export const updateItem = (id, data) => api.put(`/inventory/items/${id}/`, data);
+export const getLowStockItems = () => api.get('/inventory/items/alerts/low-stock/');
 
 // Movements
-export const getMovements = (params) => api.get('/inventory/movements', { params });
-export const createMovement = (data) => api.post('/inventory/movements', data);
+export const getMovements = (params) => api.get('/inventory/movements/', { params });
+export const createMovement = (data) => api.post('/inventory/movements/', data);
 
 // Dashboard
-export const getDashboardStats = () => api.get('/dashboard/stats');
+export const getDashboardStats = () => api.get('/dashboard/stats/');
 
 export default api;
