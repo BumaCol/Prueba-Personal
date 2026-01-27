@@ -2,7 +2,7 @@ from fastapi import APIRouter, HTTPException, Depends
 from typing import List
 from models.inventory import Item, ItemCreate, ItemUpdate, Movement, MovementCreate
 from middleware.auth_middleware import get_current_user
-from server import get_db
+from database import get_db
 
 router = APIRouter()
 db = get_db()
