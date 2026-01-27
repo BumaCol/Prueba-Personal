@@ -1,34 +1,24 @@
-.App-logo {
-    height: 40vmin;
-    pointer-events: none;
+.App {
+  min-height: 100vh;
+  background-color: hsl(var(--secondary));
 }
 
-@media (prefers-reduced-motion: no-preference) {
-    .App-logo {
-        animation: App-logo-spin infinite 20s linear;
-    }
+.btn-primary {
+  @apply bg-[#1A4D2E] text-white hover:bg-[#143D24] rounded-lg shadow-sm px-4 py-2 font-medium transition-colors;
 }
 
-.App-header {
-    background-color: #0f0f10;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    font-size: calc(10px + 2vmin);
-    color: white;
+.btn-secondary {
+  @apply bg-white text-[#1A4D2E] border border-[#1A4D2E] hover:bg-[#F5F5F0] rounded-lg px-4 py-2 font-medium transition-colors;
 }
 
-.App-link {
-    color: #61dafb;
+.card-interactive {
+  @apply cursor-pointer hover:border-[#1A4D2E] transition-all duration-200;
 }
 
-@keyframes App-logo-spin {
-    from {
-        transform: rotate(0deg);
-    }
-    to {
-        transform: rotate(360deg);
-    }
+.status-badge {
+  @apply px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wide;
+}
+
+.input-field {
+  @apply bg-white border-gray-300 rounded-md focus:ring-2 focus:ring-[#1A4D2E] focus:border-[#1A4D2E] w-full px-3 py-2;
 }
