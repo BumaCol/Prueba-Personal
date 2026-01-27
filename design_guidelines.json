@@ -1,0 +1,142 @@
+{
+  "brand_identity": {
+    "name": "LUUP",
+    "core_values": ["Sustainability", "Operational Efficiency", "Reliability", "Field-Ready"],
+    "emotional_tone": "Professional, Earthy, Organized, Urgent (when needed)",
+    "design_archetype": "Organic & Earthy meets Swiss Utility"
+  },
+  "color_palette": {
+    "primary": {
+      "name": "Deep Forest Green",
+      "hex": "#1A4D2E",
+      "usage": "Primary Brand, Headers, Primary Buttons"
+    },
+    "secondary": {
+      "name": "Stone Grey",
+      "hex": "#F5F5F0",
+      "usage": "Page Backgrounds, Cards (Light Mode)"
+    },
+    "accent": {
+      "name": "Vivid Orange",
+      "hex": "#FF9F1C",
+      "usage": "Call to Actions, Alerts, High Visibility Tags"
+    },
+    "neutral": {
+      "name": "Charcoal",
+      "hex": "#1F2937",
+      "usage": "Body Text, Headings"
+    },
+    "success": {
+      "name": "Eco Green",
+      "hex": "#4CAF50",
+      "usage": "Success States, Positive KPIs"
+    },
+    "warning": {
+      "name": "Solar Yellow",
+      "hex": "#FBC02D",
+      "usage": "Warnings, Low Stock"
+    },
+    "error": {
+      "name": "Alert Red",
+      "hex": "#E53935",
+      "usage": "Critical Errors, Missing Staff"
+    },
+    "dark_mode": {
+      "background": "#0A0F0D",
+      "card": "#141F18",
+      "text": "#E5E7EB"
+    }
+  },
+  "typography": {
+    "headings": {
+      "font_family": "Manrope, sans-serif",
+      "weights": ["600", "700", "800"],
+      "usage": "Page Titles, Card Headers, KPI Values"
+    },
+    "body": {
+      "font_family": "Inter, sans-serif",
+      "weights": ["400", "500"],
+      "usage": "Paragraphs, Table Data, Form Inputs"
+    },
+    "mono": {
+      "font_family": "JetBrains Mono, monospace",
+      "usage": "IDs, Codes, Technical Data"
+    }
+  },
+  "layout_system": {
+    "grid_strategy": "Bento Grid (Mode B)",
+    "spacing": "Tailwind Scale (p-4, p-6, p-8)",
+    "container_width": "max-w-7xl mx-auto",
+    "mobile_strategy": "Card-based, Vertical Stack, Bottom Navigation",
+    "desktop_strategy": "Sidebar Navigation, Dense Data Grid"
+  },
+  "component_styles": {
+    "buttons": {
+      "primary": "bg-[#1A4D2E] text-white hover:bg-[#143D24] rounded-lg shadow-sm",
+      "secondary": "bg-white text-[#1A4D2E] border border-[#1A4D2E] hover:bg-[#F5F5F0] rounded-lg",
+      "destructive": "bg-[#E53935] text-white hover:bg-[#C62828] rounded-lg"
+    },
+    "cards": {
+      "base": "bg-white dark:bg-[#141F18] border border-gray-200 dark:border-gray-800 rounded-xl shadow-sm hover:shadow-md transition-shadow",
+      "interactive": "cursor-pointer hover:border-[#1A4D2E] transition-colors"
+    },
+    "inputs": {
+      "base": "bg-white dark:bg-[#0A0F0D] border-gray-300 dark:border-gray-700 rounded-md focus:ring-2 focus:ring-[#1A4D2E]"
+    },
+    "status_pills": {
+      "base": "px-2 py-1 rounded-full text-xs font-semibold uppercase tracking-wide",
+      "success": "bg-green-100 text-green-800",
+      "warning": "bg-yellow-100 text-yellow-800",
+      "error": "bg-red-100 text-red-800",
+      "neutral": "bg-gray-100 text-gray-800"
+    }
+  },
+  "visual_enhancers": {
+    "texture": "Subtle noise overlay on backgrounds to reduce digital flatness",
+    "shadows": "Soft, diffuse shadows (shadow-sm, shadow-md)",
+    "borders": "1px solid borders on cards for definition",
+    "glassmorphism": "Used sparingly on sticky headers/overlays (backdrop-blur-md)"
+  },
+  "image_urls": {
+    "hero_backgrounds": [
+      {
+        "url": "https://images.unsplash.com/photo-1658227665335-9cc3da774f99?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1NDh8MHwxfHNlYXJjaHwxfHxtdXNpYyUyMGZlc3RpdmFsJTIwY3Jvd2QlMjBzdW5zZXR8ZW58MHx8fHwxNzY5NDgwODM0fDA&ixlib=rb-4.1.0&q=85",
+        "description": "Music festival crowd at sunset - Hero background",
+        "category": "hero"
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1658227680621-74b526eb7466?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1NDh8MHwxfHNlYXJjaHwzfHxtdXNpYyUyMGZlc3RpdmFsJTIwY3Jvd2QlMjBzdW5zZXR8ZW58MHx8fHwxNzY5NDgwODM0fDA&ixlib=rb-4.1.0&q=85",
+        "description": "Large crowd at concert - Event context",
+        "category": "hero"
+      }
+    ],
+    "operations": [
+      {
+        "url": "https://images.unsplash.com/photo-1577010768912-19874598a38e?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzNDR8MHwxfHNlYXJjaHwyfHxyZWN5Y2xpbmclMjBzdGFmZiUyMGV2ZW50fGVufDB8fHx8MTc2OTQ4MDgzMnww&ixlib=rb-4.1.0&q=85",
+        "description": "Green recycling bins - Waste management context",
+        "category": "operations"
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1740914994657-f1cdffdc418e?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1ODh8MHwxfHNlYXJjaHwxfHx3YXJlaG91c2UlMjBpbnZlbnRvcnklMjBzaGVsdmVzfGVufDB8fHx8MTc2OTQ4MDgzNXww&ixlib=rb-4.1.0&q=85",
+        "description": "Warehouse worker on ladder - Inventory context",
+        "category": "operations"
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1721937127582-ed331de95a04?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1ODh8MHwxfHNlYXJjaHwzfHx3YXJlaG91c2UlMjBpbnZlbnRvcnklMjBzaGVsdmVzfGVufDB8fHx8MTc2OTQ4MDgzNXww&ixlib=rb-4.1.0&q=85",
+        "description": "Warehouse forklift and shelves - Logistics context",
+        "category": "operations"
+      }
+    ]
+  },
+  "universal_guidelines": [
+    "Use 2-3x more spacing than typical designs.",
+    "Every interaction needs micro-animations.",
+    "Do not use generic centered layouts.",
+    "Use glass-morphism effects with backdrop filters.",
+    "Dark colors look good when used independently without gradients.",
+    "Create depth through layered design elements with z-index hierarchy.",
+    "Never use AI assistant Emoji characters.",
+    "All interactive elements MUST include data-testid attribute."
+  ],
+  "instructions_to_main_agent": "Follow the design system strictly. Use the provided image URLs for placeholders. Implement the 'Bento Grid' for the dashboard. Ensure mobile responsiveness is a priority as this is a field operations app."
+}
