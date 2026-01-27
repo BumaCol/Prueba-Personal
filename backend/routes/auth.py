@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException
 from models.user import UserCreate, UserLogin, User, UserResponse, TokenResponse
 from utils.auth import get_password_hash, verify_password, create_access_token
-from server import get_db
+from database import get_db
 
 router = APIRouter()
 db = get_db()
