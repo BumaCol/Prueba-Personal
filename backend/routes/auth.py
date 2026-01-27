@@ -69,6 +69,9 @@ async def login(credentials: UserLogin):
         )
     )
 
+from middleware.auth_middleware import get_current_user
+from fastapi import Depends
+
 @router.get("/me", response_model=UserResponse)
 async def get_current_user_info(current_user: dict = Depends(get_current_user)):
     user = await db.users.find_one({"email": current_user["sub"]}, {"_id": 0})
@@ -82,6 +85,3 @@ async def get_current_user_info(current_user: dict = Depends(get_current_user)):
         role=user["role"],
         active=user["active"]
     )
-
-from middleware.auth_middleware import get_current_user
-from fastapi import Depends
