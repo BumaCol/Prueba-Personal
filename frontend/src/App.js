@@ -64,6 +64,14 @@ const AppRoutes = () => {
         }
       />
       <Route
+        path="/events/:id"
+        element={
+          <ProtectedRoute>
+            <EventDetail />
+          </ProtectedRoute>
+        }
+      />
+      <Route
         path="/staff"
         element={
           <ProtectedRoute>
