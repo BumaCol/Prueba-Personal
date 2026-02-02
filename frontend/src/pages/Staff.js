@@ -1,27 +1,17 @@
 import React, { useEffect, useState } from 'react';
-import { getStaff, createStaff } from '../services/api';
+import { useNavigate } from 'react-router-dom';
+import { getStaff } from '../services/api';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Button } from '../components/ui/button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '../components/ui/dialog';
-import { Input } from '../components/ui/input';
-import { Label } from '../components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
-import { Plus, Mail, Phone, MapPin } from 'lucide-react';
+import { Plus, Mail, Phone, MapPin, Edit, Download } from 'lucide-react';
 import { toast } from 'sonner';
+
+const API_URL = process.env.REACT_APP_BACKEND_URL;
 
 const Staff = () => {
   const [staff, setStaff] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [formData, setFormData] = useState({
-    full_name: '',
-    email: '',
-    phone: '',
-    city: '',
-    experience_years: '',
-    uniform_size: 'M',
-    status: 'active',
-  });
+  const navigate = useNavigate();
 
   useEffect(() => {
     fetchStaff();
@@ -38,37 +28,71 @@ const Staff = () => {
     }
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleExportExcel = async () => {
     try {
-      await createStaff({
-        ...formData,
-        experience_years: parseInt(formData.experience_years) || 0,
+      const token = localStorage.getItem('token');
+      const response = await fetch(`${API_URL}/api/staff/export/excel/`, {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
       });
-      toast.success('Personal agregado exitosamente');
-      setIsDialogOpen(false);
-      setFormData({
-        full_name: '',
-        email: '',
-        phone: '',
-        city: '',
-        experience_years: '',
-        uniform_size: 'M',
-        status: 'active',
-      });
-      fetchStaff();
+      
+      if (response.ok) {
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'personal_luup.csv';
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(url);
+        document.body.removeChild(a);
+        toast.success('Excel descargado exitosamente');
+      } else {
+        toast.error('Error al descargar Excel');
+      }
     } catch (error) {
-      toast.error('Error al agregar personal');
+      toast.error('Error al exportar');
     }
   };
 
   const getStatusColor = (status) => {
-    return status === 'active' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800';
+    switch (status) {
+      case 'active':
+        return 'bg-green-100 text-green-800';
+      case 'on_leave':
+        return 'bg-yellow-100 text-yellow-800';
+      case 'absent':
+        return 'bg-red-100 text-red-800';
+      default:
+        return 'bg-gray-100 text-gray-800';
+    }
+  };
+
+  const getStatusLabel = (status) => {
+    const labels = {
+      active: 'Activo',
+      inactive: 'Inactivo',
+      on_leave: 'En Licencia',
+      absent: 'Ausente'
+    };
+    return labels[status] || status;
+  };
+
+  const getRoleLabel = (role) => {
+    const labels = {
+      operario_lider: 'Operario Líder',
+      supervisor: 'Supervisor',
+      coordinador: 'Coordinador',
+      personal_aseo: 'Personal de Aseo',
+      acomodador: 'Acomodador'
+    };
+    return labels[role] || role;
   };
 
   if (loading) {
     return <div className="flex items-center justify-center h-full"><div className="text-gray-500">Cargando...</div></div>;
-  }
+  };
 
   return (
     <div className="p-8" data-testid="staff-container">
@@ -77,106 +101,25 @@ const Staff = () => {
           <h1 className="text-4xl font-bold text-[#1A4D2E] mb-2" data-testid="staff-title">Personal</h1>
           <p className="text-gray-600">Gestión de Luupers y equipo operativo</p>
         </div>
-        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-          <DialogTrigger asChild>
-            <Button className="bg-[#FF9F1C] hover:bg-[#E68A0A] text-white" data-testid="add-staff-button">
-              <Plus className="mr-2" size={18} />
-              Agregar Personal
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="max-w-2xl">
-            <DialogHeader>
-              <DialogTitle className="text-2xl font-bold text-[#1A4D2E]">Nuevo Personal</DialogTitle>
-            </DialogHeader>
-            <form onSubmit={handleSubmit} className="space-y-4" data-testid="staff-form">
-              <div>
-                <Label htmlFor="full_name">Nombre Completo</Label>
-                <Input
-                  id="full_name"
-                  value={formData.full_name}
-                  onChange={(e) => setFormData({ ...formData, full_name: e.target.value })}
-                  required
-                  data-testid="input-staff-name"
-                  className="mt-1"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="email">Email</Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    value={formData.email}
-                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    required
-                    data-testid="input-staff-email"
-                    className="mt-1"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="phone">Teléfono</Label>
-                  <Input
-                    id="phone"
-                    value={formData.phone}
-                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    required
-                    data-testid="input-staff-phone"
-                    className="mt-1"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-3 gap-4">
-                <div>
-                  <Label htmlFor="city">Ciudad</Label>
-                  <Input
-                    id="city"
-                    value={formData.city}
-                    onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                    required
-                    data-testid="input-staff-city"
-                    className="mt-1"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="experience">Años Experiencia</Label>
-                  <Input
-                    id="experience"
-                    type="number"
-                    value={formData.experience_years}
-                    onChange={(e) => setFormData({ ...formData, experience_years: e.target.value })}
-                    data-testid="input-staff-experience"
-                    className="mt-1"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="uniform_size">Talla Uniforme</Label>
-                  <Select
-                    value={formData.uniform_size}
-                    onValueChange={(value) => setFormData({ ...formData, uniform_size: value })}
-                  >
-                    <SelectTrigger className="mt-1" data-testid="input-uniform-size">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="XS">XS</SelectItem>
-                      <SelectItem value="S">S</SelectItem>
-                      <SelectItem value="M">M</SelectItem>
-                      <SelectItem value="L">L</SelectItem>
-                      <SelectItem value="XL">XL</SelectItem>
-                      <SelectItem value="XXL">XXL</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-
-              <Button type="submit" className="w-full bg-[#1A4D2E] hover:bg-[#143D24]" data-testid="submit-staff-button">
-                Agregar Personal
-              </Button>
-            </form>
-          </DialogContent>
-        </Dialog>
+        <div className="flex gap-3">
+          <Button
+            onClick={handleExportExcel}
+            variant="outline"
+            className="border-[#1A4D2E] text-[#1A4D2E] hover:bg-[#F5F5F0]"
+            data-testid="export-excel-button"
+          >
+            <Download className="mr-2" size={18} />
+            Exportar Excel
+          </Button>
+          <Button
+            onClick={() => navigate('/staff/new')}
+            className="bg-[#FF9F1C] hover:bg-[#E68A0A] text-white"
+            data-testid="add-staff-button"
+          >
+            <Plus className="mr-2" size={18} />
+            Agregar Personal
+          </Button>
+        </div>
       </div>
 
       {staff.length === 0 ? (
@@ -189,10 +132,21 @@ const Staff = () => {
             <Card key={person.id} className="hover:shadow-lg transition-shadow" data-testid={`staff-card-${person.id}`}>
               <CardHeader>
                 <div className="flex justify-between items-start">
-                  <CardTitle className="text-xl font-bold text-[#1A4D2E]">{person.full_name}</CardTitle>
-                  <span className={`status-badge ${getStatusColor(person.status)}`} data-testid={`staff-status-${person.id}`}>
-                    {person.status === 'active' ? 'Activo' : 'Inactivo'}
-                  </span>
+                  <div className="flex-1">
+                    <CardTitle className="text-xl font-bold text-[#1A4D2E] mb-2">{person.full_name}</CardTitle>
+                    <span className={`status-badge ${getStatusColor(person.status)}`} data-testid={`staff-status-${person.id}`}>
+                      {getStatusLabel(person.status)}
+                    </span>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => navigate(`/staff/edit/${person.id}`)}
+                    className="text-[#1A4D2E] hover:bg-[#F5F5F0]"
+                    data-testid={`edit-staff-${person.id}`}
+                  >
+                    <Edit size={18} />
+                  </Button>
                 </div>
               </CardHeader>
               <CardContent className="space-y-3">
@@ -206,16 +160,22 @@ const Staff = () => {
                 </div>
                 <div className="flex items-center text-sm text-gray-600">
                   <MapPin size={16} className="mr-2 text-[#FF9F1C]" />
-                  <span>{person.city}</span>
+                  <span>{person.address}</span>
                 </div>
-                <div className="pt-3 border-t border-gray-200 grid grid-cols-2 gap-2">
+                <div className="pt-3 border-t border-gray-200 space-y-2">
                   <div>
-                    <p className="text-xs text-gray-500">Experiencia</p>
-                    <p className="font-semibold text-gray-900">{person.experience_years} años</p>
+                    <p className="text-xs text-gray-500">Rol Operativo</p>
+                    <p className="font-semibold text-gray-900">{getRoleLabel(person.operative_role)}</p>
                   </div>
-                  <div>
-                    <p className="text-xs text-gray-500">Talla</p>
-                    <p className="font-semibold text-gray-900">{person.uniform_size}</p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <p className="text-xs text-gray-500">Documento</p>
+                      <p className="font-medium text-gray-900 text-sm">{person.document_type.toUpperCase()} {person.document_number}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-gray-500">Talla</p>
+                      <p className="font-medium text-gray-900 text-sm">{person.uniform_size}</p>
+                    </div>
                   </div>
                 </div>
               </CardContent>
