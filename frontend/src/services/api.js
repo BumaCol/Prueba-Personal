@@ -78,6 +78,6 @@ export const deleteIncident = (id) => api.delete(`/incidents/${id}/`);
 export const getIncidentStats = (eventId) => api.get(`/incidents/stats/${eventId}/`);
 
 // Dashboard
-export const getDashboardStats = () => api.get('/dashboard/stats/');
+export const getDashboardStats = () => api.get('/dashboard/stats');
 
 export default api;
