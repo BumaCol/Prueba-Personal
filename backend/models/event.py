@@ -19,6 +19,8 @@ class EventBase(BaseModel):
     budget: Optional[float] = 0.0
     responsible: str
     status: str = EventStatus.PLANNING
+    zones: Optional[List[str]] = []
+    shifts_configured: Optional[List[dict]] = []
 
 class EventCreate(EventBase):
     pass
@@ -27,6 +29,11 @@ class Event(EventBase):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     created_by: str
+    checklists: Optional[dict] = {
+        "pre_event": [],
+        "during_event": [],
+        "post_event": []
+    }
 
 class EventUpdate(BaseModel):
     name: Optional[str] = None
@@ -39,3 +46,21 @@ class EventUpdate(BaseModel):
     budget: Optional[float] = None
     responsible: Optional[str] = None
     status: Optional[str] = None
+    zones: Optional[List[str]] = None
+    shifts_configured: Optional[List[dict]] = None
+    checklists: Optional[dict] = None
+
+class ChecklistItem(BaseModel):
+    event_id: str
+    phase: str  # pre_event, during_event, post_event
+    description: str
+    completed: bool = False
+    completed_by: Optional[str] = None
+    completed_at: Optional[str] = None
+
+class ChecklistItemCreate(BaseModel):
+    description: str
+    phase: str
+
+class ChecklistItemUpdate(BaseModel):
+    completed: bool
