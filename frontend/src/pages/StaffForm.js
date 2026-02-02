@@ -562,6 +562,85 @@ const StaffForm = () => {
               </CardContent>
             </Card>
           </TabsContent>
+
+          {/* Documents Tab */}
+          {isEdit && (
+            <TabsContent value="documents">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Documentos Adjuntos</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
+                    <Upload className="mx-auto h-12 w-12 text-gray-400 mb-3" />
+                    <Label htmlFor="file-upload" className="cursor-pointer">
+                      <span className="text-[#1A4D2E] hover:text-[#143D24] font-semibold">
+                        {uploadingDoc ? 'Subiendo...' : 'Cargar documento'}
+                      </span>
+                      <Input
+                        id="file-upload"
+                        type="file"
+                        className="hidden"
+                        onChange={handleFileUpload}
+                        accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
+                        disabled={uploadingDoc}
+                      />
+                    </Label>
+                    <p className="text-xs text-gray-500 mt-2">
+                      PDF, JPG, PNG, DOC (máx. 5MB)
+                    </p>
+                  </div>
+
+                  {formData.documents && formData.documents.length > 0 ? (
+                    <div className="space-y-2">
+                      <h3 className="font-semibold text-sm text-gray-700">
+                        Documentos guardados ({formData.documents.length})
+                      </h3>
+                      {formData.documents.map((doc) => (
+                        <div
+                          key={doc.id}
+                          className="flex items-center justify-between p-3 border border-gray-200 rounded-lg hover:bg-gray-50"
+                        >
+                          <div className="flex items-center gap-3">
+                            <FileText className="text-[#FF9F1C]" size={20} />
+                            <div>
+                              <p className="font-medium text-sm">{doc.filename}</p>
+                              <p className="text-xs text-gray-500">
+                                {new Date(doc.uploaded_at).toLocaleDateString('es-CO')}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="flex gap-2">
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              onClick={() => handleDownloadDocument(doc.id, doc.filename)}
+                            >
+                              Descargar
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => handleDeleteDocument(doc.id)}
+                              className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                            >
+                              <X size={16} />
+                            </Button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-center text-gray-500 text-sm">
+                      No hay documentos adjuntos
+                    </p>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+          )}
         </Tabs>
 
         <div className="mt-6 flex justify-end gap-3">
