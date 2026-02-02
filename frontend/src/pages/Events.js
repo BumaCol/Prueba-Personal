@@ -11,6 +11,7 @@ import { Plus, Calendar, MapPin, Users as UsersIcon, Trash2, Eye } from 'lucide-
 import { toast } from 'sonner';
 
 const Events = () => {
+  const navigate = useNavigate();
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
