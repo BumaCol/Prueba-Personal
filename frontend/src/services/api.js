@@ -64,20 +64,20 @@ export const markAttendance = (data) => api.post('/staff/attendance', data);
 export const getAttendance = (eventId, date) => api.get(`/staff/attendance/${eventId}`, { params: date ? { date } : {} });
 
 // Inventory
-export const getItems = () => api.get('/inventory/items');
+export const getItems = () => api.get('/inventory/items/');
 export const getItem = (id) => api.get(`/inventory/items/${id}`);
-export const createItem = (data) => api.post('/inventory/items', data);
-export const updateItem = (id, data) => api.put(`/inventory/items/${id}`, data);
+export const createItem = (data) => api.post('/inventory/items/', data);
+export const updateItem = (id, data) => api.put(`/inventory/items/${id}`);
 export const getLowStockItems = () => api.get('/inventory/items/alerts/low-stock');
 
 // Movements
-export const getMovements = (params) => api.get('/inventory/movements', { params });
-export const createMovement = (data) => api.post('/inventory/movements', data);
+export const getMovements = (params) => api.get('/inventory/movements/', { params });
+export const createMovement = (data) => api.post('/inventory/movements/', data);
 
 // Incidents
-export const getIncidents = (params) => api.get('/incidents', { params });
+export const getIncidents = (params) => api.get('/incidents/', { params });
 export const getIncident = (id) => api.get(`/incidents/${id}`);
-export const createIncident = (data) => api.post('/incidents', data);
+export const createIncident = (data) => api.post('/incidents/', data);
 export const updateIncident = (id, data) => api.put(`/incidents/${id}`, data);
 export const deleteIncident = (id) => api.delete(`/incidents/${id}`);
 export const getIncidentStats = (eventId) => api.get(`/incidents/stats/${eventId}`);
