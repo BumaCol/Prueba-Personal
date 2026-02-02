@@ -1,19 +1,25 @@
 import React, { useEffect, useState } from 'react';
-import { getEvents } from '../services/api';
+import { getEvents, getStaff, getShifts, markAttendance, getAttendance } from '../services/api';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
+import { Button } from '../components/ui/button';
+import { Input } from '../components/ui/input';
+import { Label } from '../components/ui/label';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { toast } from 'sonner';
-import { Users, CheckCircle, XCircle, Clock } from 'lucide-react';
-
-const API_URL = process.env.REACT_APP_BACKEND_URL;
+import { Users, CheckCircle, XCircle, Clock, UserCheck } from 'lucide-react';
 
 const COLORS = ['#4CAF50', '#E53935', '#FF9F1C'];
 
 const AttendanceDashboard = () => {
   const [events, setEvents] = useState([]);
+  const [staff, setStaff] = useState([]);
+  const [shifts, setShifts] = useState([]);
   const [selectedEvent, setSelectedEvent] = useState('');
+  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
   const [attendanceData, setAttendanceData] = useState([]);
+  const [attendanceByStaff, setAttendanceByStaff] = useState({});
   const [stats, setStats] = useState({
     present: 0,
     absent: 0,
@@ -23,44 +29,43 @@ const AttendanceDashboard = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetchEvents();
+    fetchInitialData();
   }, []);
 
   useEffect(() => {
     if (selectedEvent) {
-      fetchAttendance(selectedEvent);
+      fetchEventData(selectedEvent);
     }
-  }, [selectedEvent]);
+  }, [selectedEvent, selectedDate]);
 
-  const fetchEvents = async () => {
+  const fetchInitialData = async () => {
     try {
-      const response = await getEvents();
-      setEvents(response.data);
-      if (response.data.length > 0) {
-        setSelectedEvent(response.data[0].id);
+      const [eventsRes, staffRes] = await Promise.all([
+        getEvents(),
+        getStaff()
+      ]);
+      setEvents(eventsRes.data);
+      setStaff(staffRes.data);
+      if (eventsRes.data.length > 0) {
+        setSelectedEvent(eventsRes.data[0].id);
       }
     } catch (error) {
-      toast.error('Error al cargar eventos');
+      toast.error('Error al cargar datos');
     } finally {
       setLoading(false);
     }
   };
 
-  const fetchAttendance = async (eventId) => {
+  const fetchEventData = async (eventId) => {
     try {
-      const token = localStorage.getItem('token');
-      const response = await fetch(`${API_URL}/api/staff/attendance/${eventId}`, {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        processAttendanceData(data);
-      }
+      const [shiftsRes, attendanceRes] = await Promise.all([
+        getShifts(eventId),
+        getAttendance(eventId)
+      ]);
+      setShifts(shiftsRes.data);
+      processAttendanceData(attendanceRes.data);
     } catch (error) {
-      toast.error('Error al cargar asistencia');
+      toast.error('Error al cargar datos del evento');
     }
   };
 
@@ -88,6 +93,36 @@ const AttendanceDashboard = () => {
     });
 
     setAttendanceData(Object.values(byDate).sort((a, b) => new Date(a.date) - new Date(b.date)));
+
+    // Map by staff for quick lookup
+    const byStaff = {};
+    data.forEach(att => {
+      const key = `${att.staff_id}_${att.date}`;
+      byStaff[key] = att.status;
+    });
+    setAttendanceByStaff(byStaff);
+  };
+
+  const handleMarkAttendance = async (staffId, status) => {
+    try {
+      const staffMember = staff.find(s => s.id === staffId);
+      await markAttendance({
+        event_id: selectedEvent,
+        staff_id: staffId,
+        date: selectedDate,
+        status: status,
+        notes: `Marcado como ${status === 'present' ? 'presente' : status === 'absent' ? 'ausente' : 'tarde'}`
+      });
+      toast.success(`Asistencia registrada para ${staffMember?.full_name}`);
+      fetchEventData(selectedEvent);
+    } catch (error) {
+      toast.error('Error al registrar asistencia');
+    }
+  };
+
+  const getStaffAttendanceStatus = (staffId) => {
+    const key = `${staffId}_${selectedDate}`;
+    return attendanceByStaff[key] || null;
   };
 
   const pieData = [
@@ -101,24 +136,35 @@ const AttendanceDashboard = () => {
   }
 
   return (
-    <div className="p-8">
+    <div className="p-8" data-testid="attendance-dashboard">
       <div className="mb-6">
         <h1 className="text-4xl font-bold text-[#1A4D2E] mb-2">Dashboard de Asistencia</h1>
-        <p className="text-gray-600">Análisis y métricas de asistencia del personal</p>
+        <p className="text-gray-600">Registro y análisis de asistencia del personal</p>
       </div>
 
-      <div className="mb-6">
-        <label className="block text-sm font-medium mb-2">Seleccionar Evento</label>
-        <Select value={selectedEvent} onValueChange={setSelectedEvent}>
-          <SelectTrigger className="w-64">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {events.map(event => (
-              <SelectItem key={event.id} value={event.id}>{event.name}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+      {/* Filters */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+        <div>
+          <Label className="mb-2 block">Seleccionar Evento</Label>
+          <Select value={selectedEvent} onValueChange={setSelectedEvent}>
+            <SelectTrigger>
+              <SelectValue placeholder="Selecciona un evento" />
+            </SelectTrigger>
+            <SelectContent>
+              {events.map(event => (
+                <SelectItem key={event.id} value={event.id}>{event.name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div>
+          <Label className="mb-2 block">Fecha</Label>
+          <Input
+            type="date"
+            value={selectedDate}
+            onChange={(e) => setSelectedDate(e.target.value)}
+          />
+        </div>
       </div>
 
       {/* Stats Cards */}
@@ -173,69 +219,150 @@ const AttendanceDashboard = () => {
         </Card>
       </div>
 
-      {/* Charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Bar Chart - Timeline */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-[#1A4D2E]">Asistencia por Fecha</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {attendanceData.length > 0 ? (
-              <ResponsiveContainer width="100%" height={300}>
-                <BarChart data={attendanceData}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="date" />
-                  <YAxis />
-                  <Tooltip />
-                  <Legend />
-                  <Bar dataKey="present" fill="#4CAF50" name="Presente" />
-                  <Bar dataKey="absent" fill="#E53935" name="Ausente" />
-                  <Bar dataKey="late" fill="#FF9F1C" name="Tarde" />
-                </BarChart>
-              </ResponsiveContainer>
-            ) : (
-              <div className="h-[300px] flex items-center justify-center text-gray-500">
-                No hay datos de asistencia
-              </div>
-            )}
-          </CardContent>
-        </Card>
+      <Tabs defaultValue="register">
+        <TabsList className="mb-4">
+          <TabsTrigger value="register" className="gap-2">
+            <UserCheck className="h-4 w-4" />
+            Registrar Asistencia
+          </TabsTrigger>
+          <TabsTrigger value="charts" className="gap-2">
+            <Users className="h-4 w-4" />
+            Estadísticas
+          </TabsTrigger>
+        </TabsList>
 
-        {/* Pie Chart - Distribution */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-[#1A4D2E]">Distribución de Asistencia</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {stats.total > 0 ? (
-              <ResponsiveContainer width="100%" height={300}>
-                <PieChart>
-                  <Pie
-                    data={pieData}
-                    cx="50%"
-                    cy="50%"
-                    labelLine={false}
-                    label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
-                    outerRadius={80}
-                    fill="#8884d8"
-                    dataKey="value"
-                  >
-                    {pieData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                    ))}
-                  </Pie>
-                  <Tooltip />
-                </PieChart>
-              </ResponsiveContainer>
-            ) : (
-              <div className="h-[300px] flex items-center justify-center text-gray-500">
-                No hay datos de asistencia
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+        <TabsContent value="register">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-[#1A4D2E]">Registro de Asistencia - {selectedDate}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {staff.length > 0 ? (
+                <div className="space-y-2">
+                  {staff.map((person) => {
+                    const status = getStaffAttendanceStatus(person.id);
+                    return (
+                      <div 
+                        key={person.id} 
+                        className={`flex items-center justify-between p-3 rounded-lg border ${
+                          status === 'present' ? 'bg-green-50 border-green-200' :
+                          status === 'absent' ? 'bg-red-50 border-red-200' :
+                          status === 'late' ? 'bg-yellow-50 border-yellow-200' :
+                          'bg-white border-gray-200'
+                        }`}
+                        data-testid={`attendance-row-${person.id}`}
+                      >
+                        <div>
+                          <p className="font-medium">{person.full_name}</p>
+                          <p className="text-sm text-gray-500">{person.operative_role?.replace('_', ' ')}</p>
+                        </div>
+                        <div className="flex gap-2">
+                          <Button
+                            size="sm"
+                            variant={status === 'present' ? 'default' : 'outline'}
+                            className={status === 'present' ? 'bg-green-600 hover:bg-green-700' : ''}
+                            onClick={() => handleMarkAttendance(person.id, 'present')}
+                          >
+                            <CheckCircle className="h-4 w-4 mr-1" />
+                            Presente
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant={status === 'late' ? 'default' : 'outline'}
+                            className={status === 'late' ? 'bg-yellow-600 hover:bg-yellow-700' : ''}
+                            onClick={() => handleMarkAttendance(person.id, 'late')}
+                          >
+                            <Clock className="h-4 w-4 mr-1" />
+                            Tarde
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant={status === 'absent' ? 'default' : 'outline'}
+                            className={status === 'absent' ? 'bg-red-600 hover:bg-red-700' : ''}
+                            onClick={() => handleMarkAttendance(person.id, 'absent')}
+                          >
+                            <XCircle className="h-4 w-4 mr-1" />
+                            Ausente
+                          </Button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="text-center py-8 text-gray-500">
+                  No hay personal registrado
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="charts">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Bar Chart - Timeline */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-[#1A4D2E]">Asistencia por Fecha</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {attendanceData.length > 0 ? (
+                  <ResponsiveContainer width="100%" height={300}>
+                    <BarChart data={attendanceData}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis dataKey="date" />
+                      <YAxis />
+                      <Tooltip />
+                      <Legend />
+                      <Bar dataKey="present" fill="#4CAF50" name="Presente" />
+                      <Bar dataKey="absent" fill="#E53935" name="Ausente" />
+                      <Bar dataKey="late" fill="#FF9F1C" name="Tarde" />
+                    </BarChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <div className="h-[300px] flex items-center justify-center text-gray-500">
+                    No hay datos de asistencia
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Pie Chart - Distribution */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-[#1A4D2E]">Distribución de Asistencia</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {stats.total > 0 ? (
+                  <ResponsiveContainer width="100%" height={300}>
+                    <PieChart>
+                      <Pie
+                        data={pieData}
+                        cx="50%"
+                        cy="50%"
+                        labelLine={false}
+                        label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
+                        outerRadius={80}
+                        fill="#8884d8"
+                        dataKey="value"
+                      >
+                        {pieData.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                        ))}
+                      </Pie>
+                      <Tooltip />
+                    </PieChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <div className="h-[300px] flex items-center justify-center text-gray-500">
+                    No hay datos de asistencia
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 };
