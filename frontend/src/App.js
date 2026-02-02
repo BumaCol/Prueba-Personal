@@ -9,6 +9,7 @@ import Staff from './pages/Staff';
 import StaffForm from './pages/StaffForm';
 import Inventory from './pages/Inventory';
 import Incidents from './pages/Incidents';
+import Shifts from './pages/Shifts';
 import Sidebar from './components/Sidebar';
 import './App.css';
 
