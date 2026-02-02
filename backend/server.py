@@ -1,7 +1,6 @@
 from fastapi import FastAPI, APIRouter
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
-from middleware.trailing_slash import TrailingSlashMiddleware
 import os
 import logging
 from pathlib import Path
@@ -11,9 +10,6 @@ load_dotenv(ROOT_DIR / '.env')
 
 # Create the main app
 app = FastAPI(title="LUUP API")
-
-# Add trailing slash middleware BEFORE CORS
-app.add_middleware(TrailingSlashMiddleware)
 
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
