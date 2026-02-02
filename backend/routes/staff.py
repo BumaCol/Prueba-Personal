@@ -122,7 +122,8 @@ async def update_staff(staff_id: str, staff_data: StaffUpdate, current_user: dic
     if not staff:
         raise HTTPException(status_code=404, detail="Staff not found")
     
-    update_data = {k: v for k, v in staff_data.model_dump().items() if v is not None}
+    # Include all fields from the update, even if they're None, False, or empty strings
+    update_data = staff_data.model_dump(exclude_unset=True)
     update_data["updated_at"] = datetime.now(timezone.utc).isoformat()
     
     if update_data:
