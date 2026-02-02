@@ -54,9 +54,14 @@ export const updateStaff = (id, data) => api.put(`/staff/${id}`, data);
 export const exportStaffExcel = (eventId) => api.get('/staff/export/excel', { params: eventId ? { event_id: eventId } : {}, responseType: 'blob' });
 
 // Shifts
-export const getShifts = (eventId) => api.get('/staff/shifts/', { params: { event_id: eventId } });
-export const createShift = (data) => api.post('/staff/shifts/', data);
-export const assignStaffToShift = (data) => api.post('/staff/shifts/assign/', data);
+export const getShifts = (eventId) => api.get('/staff/shifts', { params: { event_id: eventId } });
+export const createShift = (data) => api.post('/staff/shifts', data);
+export const assignStaffToShift = (data) => api.post('/staff/shifts/assign', data);
+export const deleteShift = (id) => api.delete(`/staff/shifts/${id}`);
+
+// Attendance
+export const markAttendance = (data) => api.post('/staff/attendance', data);
+export const getAttendance = (eventId, date) => api.get(`/staff/attendance/${eventId}`, { params: date ? { date } : {} });
 
 // Inventory
 export const getItems = () => api.get('/inventory/items/');
