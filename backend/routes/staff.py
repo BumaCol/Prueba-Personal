@@ -130,11 +130,10 @@ async def update_staff(staff_id: str, staff_data: StaffUpdate, current_user: dic
         await db.staff.update_one({"id": staff_id}, {"$set": update_data})
         staff.update(update_data)
     
+    # Convert datetime strings back to datetime objects for response model
     if isinstance(staff.get("created_at"), str):
-        from datetime import datetime
         staff["created_at"] = datetime.fromisoformat(staff["created_at"])
     if isinstance(staff.get("updated_at"), str):
-        from datetime import datetime
         staff["updated_at"] = datetime.fromisoformat(staff["updated_at"])
     
     return staff
