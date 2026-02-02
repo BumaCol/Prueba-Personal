@@ -5,6 +5,7 @@ import { Toaster } from 'sonner';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import Events from './pages/Events';
+import EventDetail from './pages/EventDetail';
 import Staff from './pages/Staff';
 import StaffForm from './pages/StaffForm';
 import Inventory from './pages/Inventory';
