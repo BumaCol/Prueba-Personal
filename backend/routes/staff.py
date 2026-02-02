@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, HTTPException, Depends, UploadFile, File
 from typing import List
 from models.staff import (
     Staff, StaffCreate, StaffUpdate, 
@@ -10,6 +10,8 @@ from database import get_db
 from datetime import datetime, timezone
 import io
 import csv
+import base64
+import uuid
 from fastapi.responses import StreamingResponse
 
 router = APIRouter()
