@@ -189,11 +189,12 @@ const StaffForm = () => {
 
       <form onSubmit={handleSubmit}>
         <Tabs defaultValue="personal" className="w-full">
-          <TabsList className="grid w-full grid-cols-4 mb-6">
+          <TabsList className="grid w-full grid-cols-5 mb-6">
             <TabsTrigger value="personal">Datos Personales</TabsTrigger>
             <TabsTrigger value="contact">Contacto</TabsTrigger>
             <TabsTrigger value="medical">Información Médica</TabsTrigger>
             <TabsTrigger value="work">Información Laboral</TabsTrigger>
+            {isEdit && <TabsTrigger value="documents">Documentos</TabsTrigger>}
           </TabsList>
 
           {/* Personal Data */}
