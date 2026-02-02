@@ -100,7 +100,7 @@ async def export_staff_excel(event_id: str = None, current_user: dict = Depends(
     return StreamingResponse(
         iter([output.getvalue()]),
         media_type="text/csv",
-        headers={"Content-Disposition": f"attachment; filename=personal_luup.csv"}
+        headers={"Content-Disposition": "attachment; filename=personal_luup.csv"}
     )
 
 @router.get("/{staff_id}", response_model=Staff)
