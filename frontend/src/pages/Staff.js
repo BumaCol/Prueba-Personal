@@ -31,7 +31,7 @@ const Staff = () => {
   const handleExportExcel = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`${API_URL}/api/staff/export/excel/`, {
+      const response = await fetch(`${API_URL}/api/staff/export/excel`, {
         headers: {
           'Authorization': `Bearer ${token}`
         }
