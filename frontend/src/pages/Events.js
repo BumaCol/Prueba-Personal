@@ -274,13 +274,22 @@ const Events = () => {
                       {getStatusLabel(event.status)}
                     </span>
                   </div>
-                  <button
-                    onClick={() => handleDelete(event.id)}
-                    className="text-red-500 hover:text-red-700 p-2"
-                    data-testid={`delete-event-${event.id}`}
-                  >
-                    <Trash2 size={18} />
-                  </button>
+                  <div className="flex gap-1">
+                    <button
+                      onClick={() => navigate(`/events/${event.id}`)}
+                      className="text-[#1A4D2E] hover:text-[#143D24] p-2"
+                      data-testid={`view-event-${event.id}`}
+                    >
+                      <Eye size={18} />
+                    </button>
+                    <button
+                      onClick={() => handleDelete(event.id)}
+                      className="text-red-500 hover:text-red-700 p-2"
+                      data-testid={`delete-event-${event.id}`}
+                    >
+                      <Trash2 size={18} />
+                    </button>
+                  </div>
                 </div>
               </CardHeader>
               <CardContent className="space-y-3">
