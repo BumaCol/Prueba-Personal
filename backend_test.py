@@ -11,7 +11,7 @@ from datetime import datetime, timedelta
 from typing import Dict, Any, Optional
 
 class LUUPAPITester:
-    def __init__(self, base_url: str = "https://luupevents.preview.emergentagent.com"):
+    def __init__(self, base_url: str = "https://luup-ops-hub.preview.emergentagent.com"):
         self.base_url = base_url
         self.token = None
         self.user_data = None
