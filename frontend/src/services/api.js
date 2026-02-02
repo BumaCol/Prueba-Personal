@@ -85,4 +85,12 @@ export const getIncidentStats = (eventId) => api.get(`/incidents/stats/${eventId
 // Dashboard
 export const getDashboardStats = () => api.get('/dashboard/stats');
 
+// Checklists
+export const addChecklistItem = (eventId, data) => api.post(`/events/${eventId}/checklist`, data);
+export const updateChecklistItem = (eventId, itemId, data) => api.put(`/events/${eventId}/checklist/${itemId}`, data);
+export const deleteChecklistItem = (eventId, itemId) => api.delete(`/events/${eventId}/checklist/${itemId}`);
+
+// Event Report
+export const downloadEventReport = (eventId) => api.get(`/events/${eventId}/report/pdf`, { responseType: 'blob' });
+
 export default api;
