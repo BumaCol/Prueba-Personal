@@ -4,6 +4,8 @@ const API_URL = process.env.REACT_APP_BACKEND_URL;
 
 const api = axios.create({
   baseURL: `${API_URL}/api`,
+  maxRedirects: 5,
+  validateStatus: (status) => status >= 200 && status < 400,
 });
 
 // Add request interceptor to include auth token
@@ -16,6 +18,23 @@ api.interceptors.request.use(
     return config;
   },
   (error) => {
+    return Promise.reject(error);
+  }
+);
+
+// Add response interceptor to handle redirects
+api.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    // If we get a 307 redirect, follow it manually
+    if (error.response && error.response.status === 307) {
+      const redirectUrl = error.response.headers.location;
+      if (redirectUrl) {
+        const config = error.config;
+        config.url = redirectUrl;
+        return api.request(config);
+      }
+    }
     return Promise.reject(error);
   }
 );
