@@ -68,6 +68,22 @@ const AppRoutes = () => {
         }
       />
       <Route
+        path="/staff/new"
+        element={
+          <ProtectedRoute>
+            <StaffForm />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/staff/edit/:id"
+        element={
+          <ProtectedRoute>
+            <StaffForm />
+          </ProtectedRoute>
+        }
+      />
+      <Route
         path="/inventory"
         element={
           <ProtectedRoute>
