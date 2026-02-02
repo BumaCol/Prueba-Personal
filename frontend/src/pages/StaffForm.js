@@ -9,7 +9,9 @@ import { Textarea } from '../components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { toast } from 'sonner';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Upload, FileText, X } from 'lucide-react';
+
+const API_URL = process.env.REACT_APP_BACKEND_URL;
 
 const StaffForm = () => {
   const { id } = useParams();
@@ -40,10 +42,12 @@ const StaffForm = () => {
     uniform_size: 'M',
     operative_role: 'personal_aseo',
     status: 'active',
-    notes: ''
+    notes: '',
+    documents: []
   });
 
   const [loading, setLoading] = useState(false);
+  const [uploadingDoc, setUploadingDoc] = useState(false);
 
   useEffect(() => {
     if (isEdit) {
@@ -57,6 +61,92 @@ const StaffForm = () => {
       setFormData(response.data);
     } catch (error) {
       toast.error('Error al cargar datos del personal');
+    }
+  };
+
+  const handleFileUpload = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    // Validate file size (5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('El archivo no debe superar 5MB');
+      return;
+    }
+
+    setUploadingDoc(true);
+    try {
+      const token = localStorage.getItem('token');
+      const formDataUpload = new FormData();
+      formDataUpload.append('file', file);
+      formDataUpload.append('document_type', 'other');
+
+      const response = await fetch(`${API_URL}/api/staff/${id}/documents`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        },
+        body: formDataUpload
+      });
+
+      if (response.ok) {
+        toast.success('Documento cargado exitosamente');
+        fetchStaff(); // Refresh to show new document
+      } else {
+        toast.error('Error al cargar documento');
+      }
+    } catch (error) {
+      toast.error('Error al cargar documento');
+    } finally {
+      setUploadingDoc(false);
+    }
+  };
+
+  const handleDeleteDocument = async (docId) => {
+    if (!window.confirm('¿Eliminar este documento?')) return;
+
+    try {
+      const token = localStorage.getItem('token');
+      const response = await fetch(`${API_URL}/api/staff/${id}/documents/${docId}`, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+
+      if (response.ok) {
+        toast.success('Documento eliminado');
+        fetchStaff();
+      } else {
+        toast.error('Error al eliminar');
+      }
+    } catch (error) {
+      toast.error('Error al eliminar documento');
+    }
+  };
+
+  const handleDownloadDocument = async (docId, filename) => {
+    try {
+      const token = localStorage.getItem('token');
+      const response = await fetch(`${API_URL}/api/staff/${id}/documents/${docId}`, {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+
+      if (response.ok) {
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(url);
+        document.body.removeChild(a);
+      }
+    } catch (error) {
+      toast.error('Error al descargar');
     }
   };
 
