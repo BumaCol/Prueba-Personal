@@ -47,9 +47,9 @@ export const updateEvent = (id, data) => api.put(`/events/${id}`, data);
 export const deleteEvent = (id) => api.delete(`/events/${id}`);
 
 // Staff
-export const getStaff = (eventId) => api.get('/staff/', { params: eventId ? { event_id: eventId } : {} });
+export const getStaff = (eventId) => api.get('/staff', { params: eventId ? { event_id: eventId } : {} });
 export const getStaffById = (id) => api.get(`/staff/${id}`);
-export const createStaff = (data) => api.post('/staff/', data);
+export const createStaff = (data) => api.post('/staff', data);
 export const updateStaff = (id, data) => api.put(`/staff/${id}`, data);
 export const exportStaffExcel = (eventId) => api.get('/staff/export/excel', { params: eventId ? { event_id: eventId } : {}, responseType: 'blob' });
 
