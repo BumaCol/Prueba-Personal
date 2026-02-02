@@ -140,6 +140,96 @@ async def update_staff(staff_id: str, staff_data: StaffUpdate, current_user: dic
     
     return staff
 
+# Document upload endpoint
+@router.post("/{staff_id}/documents")
+async def upload_staff_document(
+    staff_id: str,
+    file: UploadFile = File(...),
+    document_type: str = "other",
+    current_user: dict = Depends(get_current_user)
+):
+    staff = await db.staff.find_one({"id": staff_id}, {"_id": 0})
+    if not staff:
+        raise HTTPException(status_code=404, detail="Staff not found")
+    
+    # Validate file size (max 5MB)
+    content = await file.read()
+    if len(content) > 5 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="File size exceeds 5MB")
+    
+    # Convert to base64 for storage
+    base64_content = base64.b64encode(content).decode('utf-8')
+    
+    # Create document record
+    document = {
+        "id": str(uuid.uuid4()),
+        "filename": file.filename,
+        "content_type": file.content_type,
+        "document_type": document_type,
+        "data": base64_content,
+        "uploaded_at": datetime.now(timezone.utc).isoformat(),
+        "uploaded_by": current_user["user_id"]
+    }
+    
+    # Add to staff documents array
+    documents = staff.get("documents", [])
+    documents.append(document)
+    
+    await db.staff.update_one({"id": staff_id}, {"$set": {"documents": documents}})
+    
+    return {
+        "message": "Document uploaded successfully",
+        "document": {
+            "id": document["id"],
+            "filename": document["filename"],
+            "content_type": document["content_type"],
+            "document_type": document["document_type"],
+            "uploaded_at": document["uploaded_at"]
+        }
+    }
+
+@router.get("/{staff_id}/documents/{document_id}")
+async def get_staff_document(
+    staff_id: str,
+    document_id: str,
+    current_user: dict = Depends(get_current_user)
+):
+    staff = await db.staff.find_one({"id": staff_id}, {"_id": 0})
+    if not staff:
+        raise HTTPException(status_code=404, detail="Staff not found")
+    
+    documents = staff.get("documents", [])
+    document = next((doc for doc in documents if doc["id"] == document_id), None)
+    
+    if not document:
+        raise HTTPException(status_code=404, detail="Document not found")
+    
+    # Decode base64 content
+    content = base64.b64decode(document["data"])
+    
+    return StreamingResponse(
+        io.BytesIO(content),
+        media_type=document["content_type"],
+        headers={"Content-Disposition": f'attachment; filename="{document["filename"]}"'}
+    )
+
+@router.delete("/{staff_id}/documents/{document_id}")
+async def delete_staff_document(
+    staff_id: str,
+    document_id: str,
+    current_user: dict = Depends(get_current_user)
+):
+    staff = await db.staff.find_one({"id": staff_id}, {"_id": 0})
+    if not staff:
+        raise HTTPException(status_code=404, detail="Staff not found")
+    
+    documents = staff.get("documents", [])
+    documents = [doc for doc in documents if doc["id"] != document_id]
+    
+    await db.staff.update_one({"id": staff_id}, {"$set": {"documents": documents}})
+    
+    return {"message": "Document deleted successfully"}
+
 # Shift endpoints
 @router.post("/shifts", response_model=Shift)
 async def create_shift(shift_data: ShiftCreate, current_user: dict = Depends(get_current_user)):
