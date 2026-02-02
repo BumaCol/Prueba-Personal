@@ -6,6 +6,7 @@ import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import Events from './pages/Events';
 import Staff from './pages/Staff';
+import StaffForm from './pages/StaffForm';
 import Inventory from './pages/Inventory';
 import Sidebar from './components/Sidebar';
 import './App.css';
