@@ -29,27 +29,27 @@ class Gender:
 
 class StaffBase(BaseModel):
     full_name: str
-    document_type: str
-    document_number: str
-    gender: str
-    birth_date: str
+    document_type: Optional[str] = "cc"
+    document_number: Optional[str] = ""
+    gender: Optional[str] = "male"
+    birth_date: Optional[str] = ""
     phone: str
     email: EmailStr
     bank_name: Optional[str] = ""
     account_number: Optional[str] = ""
-    emergency_contact_name: str
-    emergency_contact_phone: str
+    emergency_contact_name: Optional[str] = ""
+    emergency_contact_phone: Optional[str] = ""
     blood_type: Optional[str] = ""
     has_illness: bool = False
     illness_description: Optional[str] = ""
     takes_medication: bool = False
     medication_description: Optional[str] = ""
-    address: str
+    address: Optional[str] = ""
     has_experience: bool = False
     experience_description: Optional[str] = ""
     current_occupation: Optional[str] = ""
     uniform_size: str = "M"
-    operative_role: str
+    operative_role: Optional[str] = "personal_aseo"
     status: str = StaffStatus.ACTIVE
     event_history: Optional[List[str]] = []
     current_event: Optional[str] = None
