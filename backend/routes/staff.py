@@ -1,8 +1,16 @@
 from fastapi import APIRouter, HTTPException, Depends
 from typing import List
-from models.staff import Staff, StaffCreate, StaffUpdate, Shift, ShiftCreate, ShiftAssignment
+from models.staff import (
+    Staff, StaffCreate, StaffUpdate, 
+    Shift, ShiftCreate, ShiftAssignment,
+    Attendance, AttendanceCreate
+)
 from middleware.auth_middleware import get_current_user
 from database import get_db
+from datetime import datetime, timezone
+import io
+import csv
+from fastapi.responses import StreamingResponse
 
 router = APIRouter()
 db = get_db()
@@ -10,28 +18,88 @@ db = get_db()
 # Staff endpoints
 @router.post("/", response_model=Staff)
 async def create_staff(staff_data: StaffCreate, current_user: dict = Depends(get_current_user)):
-    # Check if email exists
-    existing = await db.staff.find_one({"email": staff_data.email}, {"_id": 0})
+    # Check if document number exists
+    existing = await db.staff.find_one({"document_number": staff_data.document_number}, {"_id": 0})
     if existing:
-        raise HTTPException(status_code=400, detail="Email already registered")
+        raise HTTPException(status_code=400, detail="Document number already registered")
     
     staff = Staff(**staff_data.model_dump())
     staff_dict = staff.model_dump()
     staff_dict["created_at"] = staff_dict["created_at"].isoformat()
+    staff_dict["updated_at"] = staff_dict["updated_at"].isoformat()
     
     await db.staff.insert_one(staff_dict)
     return staff
 
 @router.get("/", response_model=List[Staff])
-async def get_staff(current_user: dict = Depends(get_current_user)):
-    staff_list = await db.staff.find({}, {"_id": 0}).to_list(1000)
+async def get_staff(event_id: str = None, current_user: dict = Depends(get_current_user)):
+    query = {}
+    if event_id:
+        query["current_event"] = event_id
+    
+    staff_list = await db.staff.find(query, {"_id": 0}).to_list(1000)
     
     for staff in staff_list:
         if isinstance(staff.get("created_at"), str):
             from datetime import datetime
             staff["created_at"] = datetime.fromisoformat(staff["created_at"])
+        if isinstance(staff.get("updated_at"), str):
+            from datetime import datetime
+            staff["updated_at"] = datetime.fromisoformat(staff["updated_at"])
     
     return staff_list
+
+@router.get("/export/excel")
+async def export_staff_excel(event_id: str = None, current_user: dict = Depends(get_current_user)):
+    query = {}
+    if event_id:
+        query["current_event"] = event_id
+    
+    staff_list = await db.staff.find(query, {"_id": 0}).to_list(1000)
+    
+    # Create CSV in memory
+    output = io.StringIO()
+    writer = csv.writer(output)
+    
+    # Header
+    writer.writerow([
+        'Nombre Completo', 'Tipo Doc', 'Número Doc', 'Género', 'Fecha Nacimiento',
+        'Teléfono', 'Email', 'Banco', 'Número Cuenta', 'Contacto Emergencia',
+        'Teléfono Emergencia', 'Tipo Sangre', 'Enfermedad', 'Medicamento',
+        'Dirección', 'Experiencia', 'Ocupación', 'Talla', 'Rol Operativo', 'Estado'
+    ])
+    
+    # Data rows
+    for person in staff_list:
+        writer.writerow([
+            person.get('full_name', ''),
+            person.get('document_type', ''),
+            person.get('document_number', ''),
+            person.get('gender', ''),
+            person.get('birth_date', ''),
+            person.get('phone', ''),
+            person.get('email', ''),
+            person.get('bank_name', ''),
+            person.get('account_number', ''),
+            person.get('emergency_contact_name', ''),
+            person.get('emergency_contact_phone', ''),
+            person.get('blood_type', ''),
+            person.get('illness_description', '') if person.get('has_illness') else 'No',
+            person.get('medication_description', '') if person.get('takes_medication') else 'No',
+            person.get('address', ''),
+            person.get('experience_description', '') if person.get('has_experience') else 'No',
+            person.get('current_occupation', ''),
+            person.get('uniform_size', ''),
+            person.get('operative_role', ''),
+            person.get('status', '')
+        ])
+    
+    output.seek(0)
+    return StreamingResponse(
+        iter([output.getvalue()]),
+        media_type="text/csv",
+        headers={"Content-Disposition": f"attachment; filename=personal_luup.csv"}
+    )
 
 @router.get("/{staff_id}", response_model=Staff)
 async def get_staff_by_id(staff_id: str, current_user: dict = Depends(get_current_user)):
@@ -42,6 +110,9 @@ async def get_staff_by_id(staff_id: str, current_user: dict = Depends(get_curren
     if isinstance(staff.get("created_at"), str):
         from datetime import datetime
         staff["created_at"] = datetime.fromisoformat(staff["created_at"])
+    if isinstance(staff.get("updated_at"), str):
+        from datetime import datetime
+        staff["updated_at"] = datetime.fromisoformat(staff["updated_at"])
     
     return staff
 
@@ -52,6 +123,7 @@ async def update_staff(staff_id: str, staff_data: StaffUpdate, current_user: dic
         raise HTTPException(status_code=404, detail="Staff not found")
     
     update_data = {k: v for k, v in staff_data.model_dump().items() if v is not None}
+    update_data["updated_at"] = datetime.now(timezone.utc).isoformat()
     
     if update_data:
         await db.staff.update_one({"id": staff_id}, {"$set": update_data})
@@ -60,6 +132,9 @@ async def update_staff(staff_id: str, staff_data: StaffUpdate, current_user: dic
     if isinstance(staff.get("created_at"), str):
         from datetime import datetime
         staff["created_at"] = datetime.fromisoformat(staff["created_at"])
+    if isinstance(staff.get("updated_at"), str):
+        from datetime import datetime
+        staff["updated_at"] = datetime.fromisoformat(staff["updated_at"])
     
     return staff
 
@@ -74,8 +149,13 @@ async def create_shift(shift_data: ShiftCreate, current_user: dict = Depends(get
     return shift
 
 @router.get("/shifts", response_model=List[Shift])
-async def get_shifts(event_id: str = None, current_user: dict = Depends(get_current_user)):
-    query = {"event_id": event_id} if event_id else {}
+async def get_shifts(event_id: str = None, date: str = None, current_user: dict = Depends(get_current_user)):
+    query = {}
+    if event_id:
+        query["event_id"] = event_id
+    if date:
+        query["date"] = date
+    
     shifts = await db.shifts.find(query, {"_id": 0}).to_list(1000)
     
     for shift in shifts:
@@ -96,13 +176,76 @@ async def assign_staff_to_shift(assignment: ShiftAssignment, current_user: dict 
         raise HTTPException(status_code=404, detail="Staff not found")
     
     assigned_staff = shift.get("assigned_staff", [])
+    
+    # Check if already assigned
+    if any(s.get("staff_id") == assignment.staff_id for s in assigned_staff):
+        raise HTTPException(status_code=400, detail="Staff already assigned to this shift")
+    
     if len(assigned_staff) >= shift["capacity"]:
         raise HTTPException(status_code=400, detail="Shift is at full capacity")
     
-    if assignment.staff_id in assigned_staff:
-        raise HTTPException(status_code=400, detail="Staff already assigned to this shift")
+    assigned_staff.append({
+        "staff_id": assignment.staff_id,
+        "staff_name": staff["full_name"],
+        "assigned_at": datetime.now(timezone.utc).isoformat()
+    })
     
-    assigned_staff.append(assignment.staff_id)
     await db.shifts.update_one({"id": assignment.shift_id}, {"$set": {"assigned_staff": assigned_staff}})
     
     return {"message": "Staff assigned successfully", "assigned_count": len(assigned_staff), "capacity": shift["capacity"]}
+
+@router.delete("/shifts/{shift_id}/unassign/{staff_id}")
+async def unassign_staff_from_shift(shift_id: str, staff_id: str, current_user: dict = Depends(get_current_user)):
+    shift = await db.shifts.find_one({"id": shift_id}, {"_id": 0})
+    if not shift:
+        raise HTTPException(status_code=404, detail="Shift not found")
+    
+    assigned_staff = shift.get("assigned_staff", [])
+    assigned_staff = [s for s in assigned_staff if s.get("staff_id") != staff_id]
+    
+    await db.shifts.update_one({"id": shift_id}, {"$set": {"assigned_staff": assigned_staff}})
+    
+    return {"message": "Staff unassigned successfully"}
+
+# Attendance endpoints
+@router.post("/attendance", response_model=Attendance)
+async def mark_attendance(attendance_data: AttendanceCreate, current_user: dict = Depends(get_current_user)):
+    # Check if already marked for this date
+    existing = await db.attendance.find_one({
+        "event_id": attendance_data.event_id,
+        "staff_id": attendance_data.staff_id,
+        "date": attendance_data.date
+    }, {"_id": 0})
+    
+    if existing:
+        # Update existing
+        await db.attendance.update_one(
+            {"id": existing["id"]},
+            {"$set": {"status": attendance_data.status, "notes": attendance_data.notes}}
+        )
+        existing["status"] = attendance_data.status
+        existing["notes"] = attendance_data.notes
+        if isinstance(existing.get("created_at"), str):
+            existing["created_at"] = datetime.fromisoformat(existing["created_at"])
+        return existing
+    
+    attendance = Attendance(**attendance_data.model_dump(), created_by=current_user["user_id"])
+    attendance_dict = attendance.model_dump()
+    attendance_dict["created_at"] = attendance_dict["created_at"].isoformat()
+    
+    await db.attendance.insert_one(attendance_dict)
+    return attendance
+
+@router.get("/attendance/{event_id}")
+async def get_attendance(event_id: str, date: str = None, current_user: dict = Depends(get_current_user)):
+    query = {"event_id": event_id}
+    if date:
+        query["date"] = date
+    
+    attendance_list = await db.attendance.find(query, {"_id": 0}).to_list(1000)
+    
+    for attendance in attendance_list:
+        if isinstance(attendance.get("created_at"), str):
+            attendance["created_at"] = datetime.fromisoformat(attendance["created_at"])
+    
+    return attendance_list
