@@ -42,24 +42,38 @@ Aplicación web para LUUP (RECI SAS) enfocada en la operación de eventos, inven
   - Hoja de instrucciones incluida
   - Validación de duplicados (email/documento)
   - Reporte de resultados (importados/duplicados/errores)
-- **Pendiente:** Flujo de contratación completo, historial de eventos por empleado
+- **Pendiente:** Historial de eventos por empleado
 
-### ✅ C. Turnos (100%)
-- Calendario visual (react-big-calendar)
-- Crear turnos asignados a eventos
-- Seleccionar fecha, hora inicio/fin, zona, capacidad
-- Asignar personal a turnos
-- Validación de capacidad máxima
+### ✅ C. Turnos V2 (100%) - ACTUALIZADO 2026-02-03
+- **Asignación masiva de turnos** por rango de fechas
+- Selección múltiple de empleados con checkboxes
+- Calendario visual (react-big-calendar) como vista secundaria
+- Crear turnos asignados a eventos con fecha inicio/fin
+- Seleccionar hora inicio/fin, zona
+- Vista de lista con todas las asignaciones
+- Cancelación de asignaciones
 
-### ✅ D. Asistencia (100%)
-- Dashboard con KPIs (Total, Presentes, Ausentes, Tardanzas)
+### ✅ D. Asistencia V2 (100%) - ACTUALIZADO 2026-02-03
+- **Dashboard con KPIs:**
+  - Total esperados, Presentes, Ausentes, Pendientes
+  - Items en uso y valor total
+- **Check-in con entrega de items de inventario:**
+  - Selección de items individuales
+  - Aplicación de Kits predefinidos
+  - Control de cantidad
+  - Actualización automática de stock (current_stock → assigned_stock)
+- **Check-out con gestión de devoluciones:**
+  - Estados: Devuelto, Gastado, Dañado, Perdido
+  - Actualización de inventario según estado
+  - Registro de movimientos para items perdidos/dañados
+- **Cálculo automático de tardanza** (minutos tarde vs hora de turno)
+- **Búsqueda de empleados** por nombre o documento
+- Solo estados "Presente" y "Ausente" (tardanza es automática)
 - Registro de asistencia por fecha y evento
-- Botones para marcar: Presente, Tarde, Ausente
-- Gráficos de estadísticas (Recharts)
-- Datos en tiempo real desde la API
 
 ### ✅ E. Inventario (100%)
 - Catálogo de ítems con stock y costo
+- **Nuevo campo:** `assigned_stock` para items asignados a personal
 - Movimientos de entrada/salida
 - Alertas de stock bajo
 - **Dashboard de Inventario completo:**
@@ -68,6 +82,9 @@ Aplicación web para LUUP (RECI SAS) enfocada en la operación de eventos, inven
   - Tabla de valorización con totales
   - **Kardex** por ítem con historial de movimientos
   - Actividad reciente
+- **Kits de inventario:**
+  - Creación de kits predefinidos (ej: "Kit VIP")
+  - Aplicación de kits durante check-in
 
 ### ✅ F. Incidentes (100%)
 - Registro de incidentes con categoría y severidad
@@ -85,7 +102,7 @@ Aplicación web para LUUP (RECI SAS) enfocada en la operación de eventos, inven
 - Generación de PDF por evento
 - **Pendiente:** KPIs globales, reportes personalizados
 
-### ⏳ H. Administración (90%)
+### ✅ H. Administración (90%)
 - Autenticación JWT implementada
 - **Sistema RBAC implementado:**
   - Roles definidos: super_admin, admin_ops, coordinador, bodega, comercial, contabilidad, luuper
@@ -106,91 +123,75 @@ Aplicación web para LUUP (RECI SAS) enfocada en la operación de eventos, inven
   - Alertas automáticas de incidentes críticos
   - Notificaciones de cambio de estado de eventos
   - Marcar como leídas
-- **Pendiente:** Logs más detallados en staff e inventario
 
 ## Credenciales de Prueba
 - **Email:** admin@luup.com
 - **Password:** adminpassword
 
 ## URLs
-- **Frontend:** http://localhost:3000
+- **Frontend:** https://workforce-attendance.preview.emergentagent.com
 - **Backend API:** https://workforce-attendance.preview.emergentagent.com/api
 
-## Endpoints Principales
-- `POST /api/auth/login` - Autenticación
-- `GET /api/events/` - Listar eventos
-- `GET /api/events/{id}` - Detalle de evento
-- `POST /api/events/{id}/checklist` - Agregar tarea al checklist
-- `PUT /api/events/{id}/checklist/{item_id}` - Actualizar tarea
-- `GET /api/staff/` - Listar personal
-- `GET /api/staff/shifts` - Listar turnos
-- `POST /api/staff/shifts` - Crear turno
-- `POST /api/staff/attendance` - Registrar asistencia
-- `GET /api/staff/attendance/{event_id}` - Obtener asistencia por evento
-- `GET /api/dashboard/stats` - Estadísticas del dashboard
+## Endpoints Principales - Asistencia V2
+- `POST /api/attendance/assignments` - Crear asignación masiva de turnos
+- `GET /api/attendance/assignments` - Listar asignaciones
+- `GET /api/attendance/assignments/by-date/{date}` - Personal por fecha
+- `DELETE /api/attendance/assignments/{id}` - Cancelar asignación
+- `POST /api/attendance/check-in` - Check-in con items
+- `POST /api/attendance/check-out/{id}` - Check-out con devoluciones
+- `POST /api/attendance/mark-absent` - Marcar ausente
+- `GET /api/attendance/records` - Registros con filtros y búsqueda
+- `GET /api/attendance/dashboard/{event_id}/{date}` - Dashboard de asistencia
+- `POST /api/attendance/kits` - Crear kit de inventario
+- `GET /api/attendance/kits` - Listar kits
 
 ## Arquitectura de Archivos
 ```
 /app/
 ├── backend/
-│   ├── models/         # Modelos Pydantic
-│   ├── routes/         # Endpoints de la API
-│   ├── middleware/     # Auth middleware
-│   ├── utils/          # Utilidades (auth, etc.)
-│   ├── database.py     # Conexión MongoDB
-│   └── server.py       # FastAPI app
+│   ├── models/
+│   │   ├── attendance.py     # Modelos de asistencia V2
+│   │   └── inventory.py      # Modelos con assigned_stock
+│   ├── routes/
+│   │   ├── attendance_v2.py  # Endpoints de asistencia V2
+│   │   └── ...
+│   ├── middleware/
+│   ├── utils/
+│   ├── database.py
+│   └── server.py
 └── frontend/
     ├── src/
-    │   ├── components/ # Componentes reutilizables
-    │   ├── pages/      # Páginas de la aplicación
-    │   ├── services/   # Llamadas a la API
-    │   └── context/    # Auth context
+    │   ├── components/
+    │   ├── pages/
+    │   │   ├── AttendanceV2.js  # UI de asistencia
+    │   │   ├── ShiftsV2.js      # UI de turnos
+    │   │   └── ...
+    │   ├── services/api.js
+    │   └── context/
     └── package.json
 ```
 
-## Tareas Completadas (2026-02-02)
-1. ✅ Reorganización de rutas en backend para evitar conflictos
-2. ✅ Implementación de Checklists por fase de evento
-3. ✅ Página de detalle del evento con UI completa
-4. ✅ Dashboard de Asistencia conectado con API real
-5. ✅ Funcionalidad de marcar asistencia (Presente/Tarde/Ausente)
-6. ✅ Calendario de turnos con datos reales
-7. ✅ Tests automatizados con 94% backend / 100% frontend
-
-## Tareas Completadas (2026-02-03)
-1. ✅ Sistema RBAC (Role-Based Access Control) implementado
-2. ✅ Dashboard de Inventario con métricas completas
-3. ✅ Kardex por ítem con historial de movimientos
-4. ✅ Valorización del inventario con totales
-5. ✅ Gráficos de distribución por categoría
-6. ✅ UI de administración de usuarios completa
-7. ✅ Sistema de logs de auditoría
-8. ✅ Sistema de notificaciones con campana en sidebar
-9. ✅ Importación masiva de personal desde Excel con plantilla descargable
-10. ✅ Auditoría integrada en eventos e incidentes
-11. ✅ Notificaciones automáticas para incidentes críticos
-12. ✅ Notificaciones de cambio de estado de eventos
-13. ✅ Carga de fotos en incidentes con vista previa
+## Tareas Completadas (2026-02-03) - Sesión Actual
+1. ✅ Corrección de bug de Mixed Content (redirect_slashes=False)
+2. ✅ Verificación de check-in con items de inventario (funcionando)
+3. ✅ Testing completo: 19/19 tests backend, 100% frontend
+4. ✅ Corrección de serialización ObjectId en creación de kits
 
 ## Tareas Pendientes
 
-### P0 - Alta Prioridad
-- [ ] Integrar auditoría en todas las rutas (eventos, staff, inventario)
-- [ ] Notificaciones automáticas para incidentes críticos
-
-### P1 - Media Prioridad
-- [ ] Flujo de contratación de personal
+### P1 - Alta Prioridad
 - [ ] Historial de eventos por empleado
-- [ ] Carga de fotos en incidentes
-- [ ] Logs de auditoría
 
-### P2 - Baja Prioridad
+### P2 - Media Prioridad
+- [ ] Sesión de verificación con usuario
 - [ ] KPIs globales
 - [ ] Reportes personalizados
-- [ ] Integración con servicios de notificación (email/push)
+
+### P3 - Baja Prioridad
+- [ ] Integración con servicios de notificación externos (email/push)
 
 ## Notas Técnicas
-- Las rutas de la API deben mantener consistencia con barras finales
-- El modelo Staff tiene un formulario wizard de 5 pasos
-- Los checklists se almacenan como objeto embebido en el evento
-- La asistencia se indexa por evento_id + staff_id + date
+- `redirect_slashes=False` en FastAPI para evitar redirecciones HTTP
+- Las rutas usan `"/"` como endpoint raíz con el prefix del router
+- El modelo de inventario tiene `assigned_stock` para tracking de items en uso
+- La tardanza se calcula automáticamente comparando hora de check-in vs hora de turno
