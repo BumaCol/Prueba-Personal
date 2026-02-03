@@ -167,6 +167,10 @@ Aplicación web para LUUP (RECI SAS) enfocada en la operación de eventos, inven
 7. ✅ Sistema de logs de auditoría
 8. ✅ Sistema de notificaciones con campana en sidebar
 9. ✅ Importación masiva de personal desde Excel con plantilla descargable
+10. ✅ Auditoría integrada en eventos e incidentes
+11. ✅ Notificaciones automáticas para incidentes críticos
+12. ✅ Notificaciones de cambio de estado de eventos
+13. ✅ Carga de fotos en incidentes con vista previa
 
 ## Tareas Pendientes
 
