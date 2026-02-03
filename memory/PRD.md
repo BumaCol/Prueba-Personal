@@ -85,7 +85,7 @@ Aplicación web para LUUP (RECI SAS) enfocada en la operación de eventos, inven
 - Generación de PDF por evento
 - **Pendiente:** KPIs globales, reportes personalizados
 
-### ⏳ H. Administración (80%)
+### ⏳ H. Administración (90%)
 - Autenticación JWT implementada
 - **Sistema RBAC implementado:**
   - Roles definidos: super_admin, admin_ops, coordinador, bodega, comercial, contabilidad, luuper
@@ -97,15 +97,16 @@ Aplicación web para LUUP (RECI SAS) enfocada en la operación de eventos, inven
   - Cambiar roles y estado (activo/inactivo)
   - Restablecer contraseñas
 - **Logs de Auditoría:**
-  - Registro automático de acciones (CREATE, UPDATE, DELETE)
+  - Registro automático en eventos, incidentes, inventario
   - Visualización de historial con filtros
   - Estadísticas de actividad
 - **Sistema de Notificaciones:**
   - Campana con contador de no leídas
   - Alertas automáticas de stock bajo
-  - Notificaciones manuales por rol
+  - Alertas automáticas de incidentes críticos
+  - Notificaciones de cambio de estado de eventos
   - Marcar como leídas
-- **Pendiente:** Logs de auditoría más detallados en todas las rutas
+- **Pendiente:** Logs más detallados en staff e inventario
 
 ## Credenciales de Prueba
 - **Email:** admin@luup.com
