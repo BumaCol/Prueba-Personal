@@ -158,9 +158,8 @@ Aplicación web para LUUP (RECI SAS) enfocada en la operación de eventos, inven
 ## Tareas Pendientes
 
 ### P0 - Alta Prioridad
-- [ ] Logs de auditoría
-- [ ] UI para gestión de usuarios y roles
-- [ ] Notificaciones de alertas
+- [ ] Integrar auditoría en todas las rutas (eventos, staff, inventario)
+- [ ] Notificaciones automáticas para incidentes críticos
 
 ### P1 - Media Prioridad
 - [ ] Flujo de contratación de personal
