@@ -125,7 +125,7 @@ const AppRoutes = () => {
         path="/shifts"
         element={
           <ProtectedRoute>
-            <Shifts />
+            <ShiftsV2 />
           </ProtectedRoute>
         }
       />
@@ -133,7 +133,7 @@ const AppRoutes = () => {
         path="/attendance"
         element={
           <ProtectedRoute>
-            <AttendanceDashboard />
+            <AttendanceV2 />
           </ProtectedRoute>
         }
       />
