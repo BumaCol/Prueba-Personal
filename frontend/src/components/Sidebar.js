@@ -2,6 +2,7 @@ import React from 'react';
 import { NavLink } from 'react-router-dom';
 import { LayoutDashboard, CalendarDays, Users, Package, AlertTriangle, Clock, BarChart3, LogOut, PieChart, Settings } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import NotificationBell from './NotificationBell';
 
 const Sidebar = () => {
   const { logout, user } = useAuth();
@@ -20,9 +21,12 @@ const Sidebar = () => {
 
   return (
     <div className="h-screen w-64 bg-white border-r border-gray-200 flex flex-col">
-      <div className="p-6 border-b border-gray-200">
-        <h1 className="text-2xl font-bold text-[#1A4D2E]" data-testid="logo">LUUP</h1>
-        <p className="text-sm text-gray-600 mt-1">Operaciones Sostenibles</p>
+      <div className="p-6 border-b border-gray-200 flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-[#1A4D2E]" data-testid="logo">LUUP</h1>
+          <p className="text-sm text-gray-600 mt-1">Operaciones Sostenibles</p>
+        </div>
+        <NotificationBell />
       </div>
 
       <nav className="flex-1 p-4 space-y-2">
