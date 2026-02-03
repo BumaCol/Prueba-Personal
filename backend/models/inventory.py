@@ -25,6 +25,7 @@ class ItemBase(BaseModel):
     unit: str
     unit_cost: float
     current_stock: int = 0
+    assigned_stock: int = 0  # Items currently assigned to staff
     min_stock: int = 10
     location: Optional[str] = "Bodega Principal"
 
