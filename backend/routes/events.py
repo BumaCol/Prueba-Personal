@@ -67,10 +67,25 @@ async def update_event(event_id: str, event_data: EventUpdate, current_user: dic
     if not event:
         raise HTTPException(status_code=404, detail="Event not found")
     
+    old_status = event.get("status")
     update_data = {k: v for k, v in event_data.model_dump().items() if v is not None}
     
     if update_data:
         await db.events.update_one({"id": event_id}, {"$set": update_data})
+        
+        # Log audit
+        await log_audit(
+            action="UPDATE",
+            resource="event",
+            resource_id=event_id,
+            user_id=current_user["user_id"],
+            details=update_data
+        )
+        
+        # Notify if status changed
+        if "status" in update_data and update_data["status"] != old_status:
+            await notify_event_status_change(event, old_status, update_data["status"], current_user["user_id"])
+        
         event.update(update_data)
     
     if isinstance(event.get("created_at"), str):
@@ -81,9 +96,21 @@ async def update_event(event_id: str, event_data: EventUpdate, current_user: dic
 
 @router.delete("/{event_id}")
 async def delete_event(event_id: str, current_user: dict = Depends(get_current_user)):
-    result = await db.events.delete_one({"id": event_id})
-    if result.deleted_count == 0:
+    event = await db.events.find_one({"id": event_id}, {"_id": 0})
+    if not event:
         raise HTTPException(status_code=404, detail="Event not found")
+    
+    result = await db.events.delete_one({"id": event_id})
+    
+    # Log audit
+    await log_audit(
+        action="DELETE",
+        resource="event",
+        resource_id=event_id,
+        user_id=current_user["user_id"],
+        details={"name": event.get("name")}
+    )
+    
     return {"message": "Event deleted successfully"}
 
 # Checklist endpoints
