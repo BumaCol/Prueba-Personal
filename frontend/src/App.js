@@ -13,6 +13,7 @@ import InventoryDashboard from './pages/InventoryDashboard';
 import Incidents from './pages/Incidents';
 import Shifts from './pages/Shifts';
 import AttendanceDashboard from './pages/AttendanceDashboard';
+import AdminUsers from './pages/AdminUsers';
 import Sidebar from './components/Sidebar';
 import './App.css';
 
