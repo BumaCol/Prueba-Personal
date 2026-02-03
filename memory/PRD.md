@@ -74,9 +74,13 @@ Aplicación web para LUUP (RECI SAS) enfocada en la operación de eventos, inven
 - Generación de PDF por evento
 - **Pendiente:** KPIs globales, reportes personalizados
 
-### ⏳ H. Administración (20%)
+### ⏳ H. Administración (40%)
 - Autenticación JWT implementada
-- **Pendiente:** Sistema de permisos por rol (RBAC), logs de auditoría
+- **Sistema RBAC implementado:**
+  - Roles definidos: super_admin, admin_ops, coordinador, bodega, comercial, contabilidad, luuper
+  - Permisos por recurso (events:*, staff:*, inventory:*, etc.)
+  - Middleware `require_permission()` para proteger endpoints
+- **Pendiente:** Logs de auditoría, UI para gestión de usuarios
 
 ## Credenciales de Prueba
 - **Email:** admin@luup.com
