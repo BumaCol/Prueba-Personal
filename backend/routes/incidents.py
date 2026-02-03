@@ -13,6 +13,7 @@ router = APIRouter()
 db = get_db()
 
 @router.post("/", response_model=Incident)
+@router.post("", response_model=Incident, include_in_schema=False)
 async def create_incident(incident_data: IncidentCreate, current_user: dict = Depends(get_current_user)):
     incident = Incident(**incident_data.model_dump(), created_by=current_user["user_id"])
     
@@ -38,6 +39,7 @@ async def create_incident(incident_data: IncidentCreate, current_user: dict = De
     return incident
 
 @router.get("/", response_model=List[Incident])
+@router.get("", response_model=List[Incident], include_in_schema=False)
 async def get_incidents(
     event_id: str = None,
     status: str = None,
