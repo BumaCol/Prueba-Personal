@@ -105,6 +105,14 @@ const AppRoutes = () => {
         }
       />
       <Route
+        path="/inventory/dashboard"
+        element={
+          <ProtectedRoute>
+            <InventoryDashboard />
+          </ProtectedRoute>
+        }
+      />
+      <Route
         path="/incidents"
         element={
           <ProtectedRoute>
