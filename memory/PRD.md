@@ -53,11 +53,16 @@ Aplicación web para LUUP (RECI SAS) enfocada en la operación de eventos, inven
 - Gráficos de estadísticas (Recharts)
 - Datos en tiempo real desde la API
 
-### ✅ E. Inventario (80%)
+### ✅ E. Inventario (100%)
 - Catálogo de ítems con stock y costo
 - Movimientos de entrada/salida
 - Alertas de stock bajo
-- **Pendiente:** Dashboard de inventario completo, Kardex
+- **Dashboard de Inventario completo:**
+  - KPIs: Total ítems, Valor total, Stock bajo, Sin stock
+  - Gráficos de distribución por categoría
+  - Tabla de valorización con totales
+  - **Kardex** por ítem con historial de movimientos
+  - Actividad reciente
 
 ### ✅ F. Incidentes (80%)
 - Registro de incidentes con categoría y severidad
