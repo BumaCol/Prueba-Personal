@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException, Depends, UploadFile, File
+from fastapi import APIRouter, HTTPException, Depends, UploadFile, File, Form
 from typing import List
 from models.staff import (
     Staff, StaffCreate, StaffUpdate, 
@@ -13,9 +13,235 @@ import csv
 import base64
 import uuid
 from fastapi.responses import StreamingResponse
+import openpyxl
+from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 
 router = APIRouter()
 db = get_db()
+
+# =====================================================
+# EXCEL TEMPLATE AND IMPORT ENDPOINTS
+# =====================================================
+
+# Column definitions for Excel template
+EXCEL_COLUMNS = [
+    ("full_name", "Nombre Completo *", "Texto", "Juan Pérez López"),
+    ("document_type", "Tipo Documento", "cc/ce/ti/passport", "cc"),
+    ("document_number", "Número Documento *", "Texto", "1234567890"),
+    ("gender", "Género", "male/female/other", "male"),
+    ("birth_date", "Fecha Nacimiento", "YYYY-MM-DD", "1990-05-15"),
+    ("phone", "Teléfono *", "Texto", "3001234567"),
+    ("email", "Email *", "Texto", "juan@ejemplo.com"),
+    ("bank_name", "Banco", "Texto", "Bancolombia"),
+    ("account_number", "Número Cuenta", "Texto", "123456789012"),
+    ("emergency_contact_name", "Contacto Emergencia", "Texto", "María Pérez"),
+    ("emergency_contact_phone", "Teléfono Emergencia", "Texto", "3009876543"),
+    ("blood_type", "Tipo Sangre", "Texto", "O+"),
+    ("has_illness", "Tiene Enfermedad", "SI/NO", "NO"),
+    ("illness_description", "Descripción Enfermedad", "Texto", ""),
+    ("takes_medication", "Toma Medicamentos", "SI/NO", "NO"),
+    ("medication_description", "Descripción Medicamentos", "Texto", ""),
+    ("address", "Dirección", "Texto", "Calle 123 #45-67"),
+    ("has_experience", "Tiene Experiencia", "SI/NO", "SI"),
+    ("experience_description", "Descripción Experiencia", "Texto", "2 años en eventos"),
+    ("current_occupation", "Ocupación Actual", "Texto", "Estudiante"),
+    ("uniform_size", "Talla Uniforme", "XS/S/M/L/XL/XXL", "M"),
+    ("operative_role", "Rol Operativo", "operario_lider/supervisor/coordinador/personal_aseo/acomodador", "personal_aseo"),
+    ("notes", "Notas", "Texto", ""),
+]
+
+@router.get("/template/download")
+async def download_staff_template(current_user: dict = Depends(get_current_user)):
+    """Download Excel template for staff import"""
+    
+    # Create workbook
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Personal LUUP"
+    
+    # Styles
+    header_fill = PatternFill(start_color="1A4D2E", end_color="1A4D2E", fill_type="solid")
+    header_font = Font(bold=True, color="FFFFFF")
+    required_fill = PatternFill(start_color="FFF3CD", end_color="FFF3CD", fill_type="solid")
+    example_fill = PatternFill(start_color="E8F5E9", end_color="E8F5E9", fill_type="solid")
+    thin_border = Border(
+        left=Side(style='thin'),
+        right=Side(style='thin'),
+        top=Side(style='thin'),
+        bottom=Side(style='thin')
+    )
+    
+    # Write headers
+    for col_idx, (field, header, format_hint, example) in enumerate(EXCEL_COLUMNS, 1):
+        cell = ws.cell(row=1, column=col_idx, value=header)
+        cell.fill = header_fill
+        cell.font = header_font
+        cell.alignment = Alignment(horizontal='center', wrap_text=True)
+        cell.border = thin_border
+        ws.column_dimensions[openpyxl.utils.get_column_letter(col_idx)].width = 18
+    
+    # Write format hints row
+    for col_idx, (field, header, format_hint, example) in enumerate(EXCEL_COLUMNS, 1):
+        cell = ws.cell(row=2, column=col_idx, value=f"Formato: {format_hint}")
+        cell.fill = required_fill
+        cell.font = Font(italic=True, size=9)
+        cell.alignment = Alignment(horizontal='center', wrap_text=True)
+        cell.border = thin_border
+    
+    # Write example row
+    for col_idx, (field, header, format_hint, example) in enumerate(EXCEL_COLUMNS, 1):
+        cell = ws.cell(row=3, column=col_idx, value=example)
+        cell.fill = example_fill
+        cell.font = Font(italic=True, color="666666")
+        cell.alignment = Alignment(horizontal='center')
+        cell.border = thin_border
+    
+    # Add instructions sheet
+    ws_instructions = wb.create_sheet(title="Instrucciones")
+    instructions = [
+        ("INSTRUCCIONES PARA IMPORTAR PERSONAL", ""),
+        ("", ""),
+        ("1. Los campos marcados con * son obligatorios", ""),
+        ("2. Elimine la fila de ejemplo (fila 3) antes de importar", ""),
+        ("3. No modifique los encabezados (fila 1)", ""),
+        ("4. Use los formatos indicados en la fila 2", ""),
+        ("", ""),
+        ("CAMPOS OBLIGATORIOS:", ""),
+        ("- Nombre Completo", "Texto, nombre y apellidos"),
+        ("- Número Documento", "Solo números"),
+        ("- Teléfono", "Solo números, 10 dígitos"),
+        ("- Email", "Formato válido de email"),
+        ("", ""),
+        ("OPCIONES DE SELECCIÓN:", ""),
+        ("Tipo Documento:", "cc (Cédula), ce (Cédula Extranjería), ti (Tarjeta Identidad), passport"),
+        ("Género:", "male (Masculino), female (Femenino), other (Otro)"),
+        ("Talla Uniforme:", "XS, S, M, L, XL, XXL"),
+        ("Rol Operativo:", "operario_lider, supervisor, coordinador, personal_aseo, acomodador"),
+        ("Campos SI/NO:", "Escriba SI o NO (sin tildes)"),
+    ]
+    
+    for row_idx, (col1, col2) in enumerate(instructions, 1):
+        cell1 = ws_instructions.cell(row=row_idx, column=1, value=col1)
+        cell2 = ws_instructions.cell(row=row_idx, column=2, value=col2)
+        if row_idx == 1:
+            cell1.font = Font(bold=True, size=14, color="1A4D2E")
+        elif col1.endswith(":") and not col1.startswith("-"):
+            cell1.font = Font(bold=True)
+    
+    ws_instructions.column_dimensions['A'].width = 30
+    ws_instructions.column_dimensions['B'].width = 60
+    
+    # Save to bytes
+    output = io.BytesIO()
+    wb.save(output)
+    output.seek(0)
+    
+    return StreamingResponse(
+        output,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": "attachment; filename=plantilla_personal_luup.xlsx"}
+    )
+
+@router.post("/import/excel")
+async def import_staff_from_excel(
+    file: UploadFile = File(...),
+    current_user: dict = Depends(get_current_user)
+):
+    """Import staff from Excel file"""
+    
+    # Validate file type
+    if not file.filename.endswith(('.xlsx', '.xls')):
+        raise HTTPException(status_code=400, detail="El archivo debe ser Excel (.xlsx o .xls)")
+    
+    try:
+        # Read file
+        content = await file.read()
+        wb = openpyxl.load_workbook(io.BytesIO(content))
+        ws = wb.active
+        
+        # Get headers from first row
+        headers = []
+        for col in range(1, ws.max_column + 1):
+            header = ws.cell(row=1, column=col).value
+            if header:
+                # Find matching field
+                for field, label, _, _ in EXCEL_COLUMNS:
+                    if label in header:
+                        headers.append(field)
+                        break
+                else:
+                    headers.append(None)
+        
+        # Process rows (skip header and format rows)
+        imported = 0
+        errors = []
+        duplicates = 0
+        
+        for row_idx in range(3, ws.max_row + 1):
+            row_data = {}
+            for col_idx, field in enumerate(headers, 1):
+                if field:
+                    value = ws.cell(row=row_idx, column=col_idx).value
+                    if value is not None:
+                        row_data[field] = str(value).strip()
+            
+            # Skip empty rows
+            if not row_data.get('full_name') or not row_data.get('phone') or not row_data.get('email'):
+                continue
+            
+            # Check for example row
+            if row_data.get('full_name') == 'Juan Pérez López' and row_data.get('email') == 'juan@ejemplo.com':
+                continue
+            
+            try:
+                # Convert boolean fields
+                for bool_field in ['has_illness', 'takes_medication', 'has_experience']:
+                    if bool_field in row_data:
+                        row_data[bool_field] = row_data[bool_field].upper() in ['SI', 'SÍ', 'YES', 'TRUE', '1']
+                    else:
+                        row_data[bool_field] = False
+                
+                # Set defaults
+                row_data.setdefault('document_type', 'cc')
+                row_data.setdefault('gender', 'male')
+                row_data.setdefault('uniform_size', 'M')
+                row_data.setdefault('operative_role', 'personal_aseo')
+                row_data.setdefault('status', 'active')
+                
+                # Check for duplicate
+                existing = await db.staff.find_one({
+                    "$or": [
+                        {"document_number": row_data.get('document_number')},
+                        {"email": row_data.get('email')}
+                    ]
+                }, {"_id": 0})
+                
+                if existing:
+                    duplicates += 1
+                    continue
+                
+                # Create staff record
+                staff = Staff(**row_data)
+                staff_dict = staff.model_dump()
+                staff_dict["created_at"] = staff_dict["created_at"].isoformat()
+                staff_dict["updated_at"] = staff_dict["updated_at"].isoformat()
+                
+                await db.staff.insert_one(staff_dict)
+                imported += 1
+                
+            except Exception as e:
+                errors.append(f"Fila {row_idx}: {str(e)}")
+        
+        return {
+            "message": f"Importación completada",
+            "imported": imported,
+            "duplicates": duplicates,
+            "errors": errors[:10] if errors else [],
+            "total_errors": len(errors)
+        }
+        
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"Error procesando archivo: {str(e)}")
 
 # =====================================================
 # SHIFT ENDPOINTS (MUST BE BEFORE /{staff_id} routes)
