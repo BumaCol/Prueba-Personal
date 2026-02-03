@@ -11,6 +11,7 @@ from reportlab.lib.units import inch
 from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer, PageBreak
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.enums import TA_CENTER, TA_LEFT
+from utils.audit_helpers import log_audit, notify_event_status_change
 import io
 import uuid
 
@@ -25,6 +26,16 @@ async def create_event(event_data: EventCreate, current_user: dict = Depends(get
     event_dict["created_at"] = event_dict["created_at"].isoformat()
     
     await db.events.insert_one(event_dict)
+    
+    # Log audit
+    await log_audit(
+        action="CREATE",
+        resource="event",
+        resource_id=event.id,
+        user_id=current_user["user_id"],
+        details={"name": event.name, "client": event.client}
+    )
+    
     return event
 
 @router.get("/", response_model=List[Event])
