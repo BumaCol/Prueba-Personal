@@ -40,16 +40,16 @@ api.interceptors.response.use(
 );
 
 // Events
-export const getEvents = () => api.get('/events/');
+export const getEvents = () => api.get('/events');
 export const getEvent = (id) => api.get(`/events/${id}`);
-export const createEvent = (data) => api.post('/events/', data);
+export const createEvent = (data) => api.post('/events', data);
 export const updateEvent = (id, data) => api.put(`/events/${id}`, data);
 export const deleteEvent = (id) => api.delete(`/events/${id}`);
 
 // Staff
-export const getStaff = (eventId) => api.get('/staff/', { params: eventId ? { event_id: eventId } : {} });
+export const getStaff = (eventId) => api.get('/staff', { params: eventId ? { event_id: eventId } : {} });
 export const getStaffById = (id) => api.get(`/staff/${id}`);
-export const createStaff = (data) => api.post('/staff/', data);
+export const createStaff = (data) => api.post('/staff', data);
 export const updateStaff = (id, data) => api.put(`/staff/${id}`, data);
 export const exportStaffExcel = (eventId) => api.get('/staff/export/excel', { params: eventId ? { event_id: eventId } : {}, responseType: 'blob' });
 
@@ -75,9 +75,9 @@ export const getMovements = (params) => api.get('/inventory/movements', { params
 export const createMovement = (data) => api.post('/inventory/movements', data);
 
 // Incidents
-export const getIncidents = (params) => api.get('/incidents/', { params });
+export const getIncidents = (params) => api.get('/incidents', { params });
 export const getIncident = (id) => api.get(`/incidents/${id}`);
-export const createIncident = (data) => api.post('/incidents/', data);
+export const createIncident = (data) => api.post('/incidents', data);
 export const updateIncident = (id, data) => api.put(`/incidents/${id}`, data);
 export const deleteIncident = (id) => api.delete(`/incidents/${id}`);
 export const getIncidentStats = (eventId) => api.get(`/incidents/stats/${eventId}`);
