@@ -520,8 +520,17 @@ const AttendanceV2 = () => {
               </table>
             </div>
           ) : (
-            <div className="py-12 text-center text-gray-500">
-              {searchTerm ? 'No se encontraron empleados' : 'No hay personal asignado para esta fecha'}
+            <div className="py-12 text-center">
+              {searchTerm ? (
+                <p className="text-gray-500">No se encontraron empleados con ese criterio de búsqueda</p>
+              ) : (
+                <div className="space-y-3">
+                  <p className="text-gray-500 font-medium">No hay personal asignado para esta fecha</p>
+                  <p className="text-sm text-gray-400">
+                    Ve a <span className="font-medium text-[#1A4D2E]">Turnos</span> para crear asignaciones de turno que incluyan esta fecha
+                  </p>
+                </div>
+              )}
             </div>
           )}
         </CardContent>
