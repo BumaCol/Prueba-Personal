@@ -19,6 +19,7 @@ router = APIRouter()
 db = get_db()
 
 @router.post("/", response_model=Event)
+@router.post("", response_model=Event, include_in_schema=False)
 async def create_event(event_data: EventCreate, current_user: dict = Depends(get_current_user)):
     event = Event(**event_data.model_dump(), created_by=current_user["user_id"])
     
@@ -39,6 +40,7 @@ async def create_event(event_data: EventCreate, current_user: dict = Depends(get
     return event
 
 @router.get("/", response_model=List[Event])
+@router.get("", response_model=List[Event], include_in_schema=False)
 async def get_events(current_user: dict = Depends(get_current_user)):
     events = await db.events.find({}, {"_id": 0}).to_list(1000)
     
