@@ -15,7 +15,7 @@ app = FastAPI(title="LUUP API")
 api_router = APIRouter(prefix="/api")
 
 # Import routes
-from routes import auth, events, staff, inventory, dashboard, incidents, admin, notifications
+from routes import auth, events, staff, inventory, dashboard, incidents, admin, notifications, attendance_v2
 
 # Include routers
 api_router.include_router(auth.router, prefix="/auth", tags=["auth"])
@@ -26,6 +26,7 @@ api_router.include_router(dashboard.router, prefix="/dashboard", tags=["dashboar
 api_router.include_router(incidents.router, prefix="/incidents", tags=["incidents"])
 api_router.include_router(admin.router, prefix="/admin", tags=["admin"])
 api_router.include_router(notifications.router, prefix="/notifications", tags=["notifications"])
+api_router.include_router(attendance_v2.router, prefix="/attendance", tags=["attendance"])
 
 # Include the router in the main app
 app.include_router(api_router)
