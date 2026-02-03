@@ -131,6 +131,13 @@ Aplicación web para LUUP (RECI SAS) enfocada en la operación de eventos, inven
 6. ✅ Calendario de turnos con datos reales
 7. ✅ Tests automatizados con 94% backend / 100% frontend
 
+## Tareas Completadas (2026-02-03)
+1. ✅ Sistema RBAC (Role-Based Access Control) implementado
+2. ✅ Dashboard de Inventario con métricas completas
+3. ✅ Kardex por ítem con historial de movimientos
+4. ✅ Valorización del inventario con totales
+5. ✅ Gráficos de distribución por categoría
+
 ## Tareas Pendientes
 
 ### P0 - Alta Prioridad
