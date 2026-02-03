@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException, Depends
 from typing import List
 from models.inventory import Item, ItemCreate, ItemUpdate, Movement, MovementCreate
-from middleware.auth_middleware import get_current_user
+from middleware.auth_middleware import get_current_user, require_permission, Roles
 from database import get_db
 
 router = APIRouter()
@@ -9,7 +9,7 @@ db = get_db()
 
 # Item endpoints
 @router.post("/items", response_model=Item)
-async def create_item(item_data: ItemCreate, current_user: dict = Depends(get_current_user)):
+async def create_item(item_data: ItemCreate, current_user: dict = Depends(require_permission("inventory:create"))):
     # Check if code exists
     existing = await db.items.find_one({"code": item_data.code}, {"_id": 0})
     if existing:
@@ -23,7 +23,7 @@ async def create_item(item_data: ItemCreate, current_user: dict = Depends(get_cu
     return item
 
 @router.get("/items", response_model=List[Item])
-async def get_items(current_user: dict = Depends(get_current_user)):
+async def get_items(current_user: dict = Depends(require_permission("inventory:read"))):
     items = await db.items.find({}, {"_id": 0}).to_list(1000)
     
     for item in items:
