@@ -283,6 +283,124 @@ const Staff = () => {
           ))}
         </div>
       )}
+
+      {/* Import Dialog */}
+      <Dialog open={isImportDialogOpen} onOpenChange={setIsImportDialogOpen}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="text-2xl font-bold text-[#1A4D2E]">Importar Personal desde Excel</DialogTitle>
+          </DialogHeader>
+          
+          <div className="space-y-6">
+            {/* Step 1: Download template */}
+            <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
+              <h3 className="font-semibold text-blue-800 mb-2 flex items-center gap-2">
+                <span className="w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center text-sm">1</span>
+                Descarga la plantilla
+              </h3>
+              <p className="text-sm text-blue-700 mb-3">
+                Descarga la plantilla Excel con todos los campos necesarios y las instrucciones de llenado.
+              </p>
+              <Button
+                onClick={handleDownloadTemplate}
+                variant="outline"
+                className="border-blue-600 text-blue-600 hover:bg-blue-100"
+              >
+                <FileSpreadsheet className="mr-2" size={18} />
+                Descargar Plantilla
+              </Button>
+            </div>
+
+            {/* Step 2: Fill and upload */}
+            <div className="p-4 bg-green-50 border border-green-200 rounded-lg">
+              <h3 className="font-semibold text-green-800 mb-2 flex items-center gap-2">
+                <span className="w-6 h-6 rounded-full bg-green-600 text-white flex items-center justify-center text-sm">2</span>
+                Sube el archivo completado
+              </h3>
+              <p className="text-sm text-green-700 mb-3">
+                Llena la plantilla con los datos del personal y súbela aquí.
+              </p>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".xlsx,.xls"
+                onChange={handleImportExcel}
+                className="hidden"
+                id="excel-upload"
+              />
+              <Button
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isUploading}
+                className="bg-green-600 hover:bg-green-700 text-white"
+              >
+                {isUploading ? (
+                  <>
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                    Procesando...
+                  </>
+                ) : (
+                  <>
+                    <Upload className="mr-2" size={18} />
+                    Seleccionar Archivo Excel
+                  </>
+                )}
+              </Button>
+            </div>
+
+            {/* Import Result */}
+            {importResult && !importResult.error && (
+              <div className="p-4 bg-gray-50 border border-gray-200 rounded-lg">
+                <h3 className="font-semibold text-gray-800 mb-3 flex items-center gap-2">
+                  <CheckCircle className="text-green-600" size={20} />
+                  Resultado de Importación
+                </h3>
+                <div className="grid grid-cols-3 gap-4 text-center">
+                  <div className="p-2 bg-green-100 rounded">
+                    <p className="text-2xl font-bold text-green-700">{importResult.imported}</p>
+                    <p className="text-xs text-green-600">Importados</p>
+                  </div>
+                  <div className="p-2 bg-yellow-100 rounded">
+                    <p className="text-2xl font-bold text-yellow-700">{importResult.duplicates}</p>
+                    <p className="text-xs text-yellow-600">Duplicados</p>
+                  </div>
+                  <div className="p-2 bg-red-100 rounded">
+                    <p className="text-2xl font-bold text-red-700">{importResult.total_errors}</p>
+                    <p className="text-xs text-red-600">Errores</p>
+                  </div>
+                </div>
+                {importResult.errors && importResult.errors.length > 0 && (
+                  <div className="mt-3 p-2 bg-red-50 rounded text-sm">
+                    <p className="font-medium text-red-700 mb-1">Errores encontrados:</p>
+                    {importResult.errors.slice(0, 5).map((error, idx) => (
+                      <p key={idx} className="text-red-600 text-xs">{error}</p>
+                    ))}
+                    {importResult.errors.length > 5 && (
+                      <p className="text-red-500 text-xs mt-1">... y {importResult.errors.length - 5} más</p>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {importResult?.error && (
+              <div className="p-4 bg-red-50 border border-red-200 rounded-lg flex items-center gap-3">
+                <AlertCircle className="text-red-600" size={24} />
+                <div>
+                  <p className="font-medium text-red-800">Error en la importación</p>
+                  <p className="text-sm text-red-600">{importResult.error}</p>
+                </div>
+              </div>
+            )}
+
+            {/* Tips */}
+            <div className="text-xs text-gray-500 space-y-1">
+              <p>• Los campos marcados con * son obligatorios</p>
+              <p>• Se omitirán registros con email o documento duplicado</p>
+              <p>• Revisa las instrucciones en la hoja 2 de la plantilla</p>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
