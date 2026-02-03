@@ -424,6 +424,7 @@ async def export_staff_excel(event_id: str = None, current_user: dict = Depends(
 # STAFF CRUD ENDPOINTS
 # =====================================================
 @router.post("/", response_model=Staff)
+@router.post("", response_model=Staff, include_in_schema=False)
 async def create_staff(staff_data: StaffCreate, current_user: dict = Depends(get_current_user)):
     # Check if document number exists
     existing = await db.staff.find_one({"document_number": staff_data.document_number}, {"_id": 0})
@@ -439,6 +440,7 @@ async def create_staff(staff_data: StaffCreate, current_user: dict = Depends(get
     return staff
 
 @router.get("/", response_model=List[Staff])
+@router.get("", response_model=List[Staff], include_in_schema=False)
 async def get_staff(event_id: str = None, current_user: dict = Depends(get_current_user)):
     query = {}
     if event_id:
