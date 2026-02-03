@@ -31,12 +31,17 @@ Aplicación web para LUUP (RECI SAS) enfocada en la operación de eventos, inven
 - Cambiar estado del evento
 - Descargar reporte PDF
 
-### ✅ B. Personal y Contratación (90%)
+### ✅ B. Personal y Contratación (95%)
 - Base de datos completa de personal (Luupers)
 - Formulario wizard multi-paso para alta/edición
 - Campos implementados: datos personales, bancarios, contacto de emergencia, salud, experiencia, rol operativo
 - **Carga de documentos** al perfil
 - Exportación a Excel/CSV
+- **Importación masiva desde Excel:**
+  - Descarga de plantilla con todos los campos
+  - Hoja de instrucciones incluida
+  - Validación de duplicados (email/documento)
+  - Reporte de resultados (importados/duplicados/errores)
 - **Pendiente:** Flujo de contratación completo, historial de eventos por empleado
 
 ### ✅ C. Turnos (100%)
