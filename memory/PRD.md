@@ -159,6 +159,7 @@ Aplicación web para LUUP (RECI SAS) enfocada en la operación de eventos, inven
 6. ✅ UI de administración de usuarios completa
 7. ✅ Sistema de logs de auditoría
 8. ✅ Sistema de notificaciones con campana en sidebar
+9. ✅ Importación masiva de personal desde Excel con plantilla descargable
 
 ## Tareas Pendientes
 
