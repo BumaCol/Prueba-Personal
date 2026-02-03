@@ -185,13 +185,31 @@ const Staff = () => {
         </div>
         <div className="flex gap-3">
           <Button
+            onClick={handleDownloadTemplate}
+            variant="outline"
+            className="border-[#1A4D2E] text-[#1A4D2E] hover:bg-[#F5F5F0]"
+            data-testid="download-template-button"
+          >
+            <FileSpreadsheet className="mr-2" size={18} />
+            Plantilla
+          </Button>
+          <Button
+            onClick={() => setIsImportDialogOpen(true)}
+            variant="outline"
+            className="border-[#FF9F1C] text-[#FF9F1C] hover:bg-[#FFF5E6]"
+            data-testid="import-excel-button"
+          >
+            <Upload className="mr-2" size={18} />
+            Importar
+          </Button>
+          <Button
             onClick={handleExportExcel}
             variant="outline"
             className="border-[#1A4D2E] text-[#1A4D2E] hover:bg-[#F5F5F0]"
             data-testid="export-excel-button"
           >
             <Download className="mr-2" size={18} />
-            Exportar Excel
+            Exportar
           </Button>
           <Button
             onClick={() => navigate('/staff/new')}
