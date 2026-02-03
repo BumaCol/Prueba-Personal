@@ -151,6 +151,9 @@ Aplicación web para LUUP (RECI SAS) enfocada en la operación de eventos, inven
 3. ✅ Kardex por ítem con historial de movimientos
 4. ✅ Valorización del inventario con totales
 5. ✅ Gráficos de distribución por categoría
+6. ✅ UI de administración de usuarios completa
+7. ✅ Sistema de logs de auditoría
+8. ✅ Sistema de notificaciones con campana en sidebar
 
 ## Tareas Pendientes
 
