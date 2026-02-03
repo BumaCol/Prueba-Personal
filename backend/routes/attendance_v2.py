@@ -527,6 +527,9 @@ async def create_kit(
     
     await db.kits.insert_one(kit_dict)
     
+    # Remove MongoDB _id before returning
+    kit_dict.pop("_id", None)
+    
     return {"message": "Kit created", "kit": kit_dict}
 
 @router.get("/kits")
