@@ -69,10 +69,16 @@ Aplicación web para LUUP (RECI SAS) enfocada en la operación de eventos, inven
   - **Kardex** por ítem con historial de movimientos
   - Actividad reciente
 
-### ✅ F. Incidentes (80%)
+### ✅ F. Incidentes (100%)
 - Registro de incidentes con categoría y severidad
-- Ubicación GPS
-- **Pendiente:** Carga de fotos
+- Ubicación GPS con captura desde navegador
+- **Carga de fotos:**
+  - Subir múltiples fotos por incidente
+  - Vista previa y visualización completa
+  - Eliminación de fotos
+  - Almacenamiento en base64
+- Notificaciones automáticas para incidentes críticos/altos
+- Auditoría de todas las acciones
 
 ### ⏳ G. Reportes y KPIs (50%)
 - Dashboard principal con estadísticas
