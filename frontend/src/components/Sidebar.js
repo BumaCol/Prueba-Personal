@@ -1,6 +1,6 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, CalendarDays, Users, Package, AlertTriangle, Clock, BarChart3, LogOut } from 'lucide-react';
+import { LayoutDashboard, CalendarDays, Users, Package, AlertTriangle, Clock, BarChart3, LogOut, PieChart } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 const Sidebar = () => {
@@ -13,6 +13,7 @@ const Sidebar = () => {
     { to: '/shifts', icon: Clock, label: 'Turnos' },
     { to: '/attendance', icon: BarChart3, label: 'Asistencia' },
     { to: '/inventory', icon: Package, label: 'Inventario' },
+    { to: '/inventory/dashboard', icon: PieChart, label: 'Dash. Inventario' },
     { to: '/incidents', icon: AlertTriangle, label: 'Incidentes' },
   ];
 
