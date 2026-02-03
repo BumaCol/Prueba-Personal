@@ -8,8 +8,8 @@ from pathlib import Path
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
-# Create the main app - disable redirect_slashes to avoid HTTP redirects
-app = FastAPI(title="LUUP API", redirect_slashes=False)
+# Create the main app
+app = FastAPI(title="LUUP API")
 
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
