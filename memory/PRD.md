@@ -114,7 +114,7 @@ Aplicación web para LUUP (RECI SAS) enfocada en la operación de eventos, inven
 
 ## URLs
 - **Frontend:** http://localhost:3000
-- **Backend API:** https://luup-ops-hub.preview.emergentagent.com/api
+- **Backend API:** https://workforce-attendance.preview.emergentagent.com/api
 
 ## Endpoints Principales
 - `POST /api/auth/login` - Autenticación

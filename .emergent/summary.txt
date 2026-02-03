@@ -1,191 +1,175 @@
 <analysis>**original_problem_statement:**
-Diseñar y construir una aplicación web para LUUP (RECI SAS) enfocada en la operación de eventos, inventario, personal y reportes.
+The user wants to significantly enhance the Attendance and Shifts modules to better manage a large workforce (150+ employees per shift).
 
 **PRODUCT REQUIREMENTS:**
-- **Usuarios y Roles (RBAC):** Super Admin, Admin Operaciones, Coordinador, Bodega/Inventario, Comercial, Contabilidad, Personal Operativo.
-- **Módulos Requeridos:**
-    - **A. Eventos:** Crear, estructurar (zonas, turnos), y gestionar checklists por fase.
-    - **B. Personal y Contratación:** Base de datos de personal (Luupers) con un perfil muy detallado, flujo de contratación, gestión de turnos, control de asistencia y capacidad de adjuntar documentos. Se requiere exportación a Excel.
-    - **C. Inventario y Bodega:** Catálogo de ítems, control de movimientos, inventario por evento, Kardex y un dashboard de inventario.
-    - **D. Operación en Campo:** Reporte de incidentes (con fotos y ubicación), registro de recolección.
-    - **E. Reportes y KPIs:** KPIs por evento y globales, con resúmenes descargables (PDF opcional).
-    - **F. Administración:** Logs de auditoría y permisos por rol.
-- **Reglas de Negocio Clave:** No se permiten movimientos de inventario sin un evento asociado, alertas de stock mínimo, no sobreasignar turnos.
-- **Stack Tecnológico Elegido:** El usuario aceptó la propuesta de usar **FastAPI + React + MongoDB**.
-- **Autenticación:** Auth JWT personalizado (email/contraseña).
-- **Diseño:** Estilo corporativo/profesional.
+
+1.  **Attendance Module:**
+    *   Remove the Late status. Tardiness should be calculated automatically based on the difference between the shift start time and the actual check-in time. Only Present and Absent statuses should be manually selectable.
+    *   During check-in, allow staff to select and be assigned inventory items (e.g., uniform, cleaning supplies) from a list. Allow for pre-configured Kits (e.g., VIP Area Kit) to be assigned. Quantities must be recorded.
+    *   During check-out, the system must show the items assigned to the employee. The employee can return them, or the items can be marked as spent, damaged, or lost, which will remove them from the inventory stock.
+    *   The employee list on the attendance page should display both Full Name and Document Number for quick identification. A search/filter bar should be added to find employees by these fields.
+
+2.  **Shifts Module:**
+    *   Implement a mass shift assignment feature. The primary view should be a list of employees where an admin can select multiple employees and assign them to a shift for a specific event over a date range (e.g., Employee A, B, C work from March 1 to March 25, 7 AM to 7 PM).
+    *   The calendar view should become a secondary view. Clicking on a day in the calendar should show the details of employees scheduled for that specific day.
+    *   All shifts are associated with a specific event.
+
+3.  **Inventory Module:**
+    *   Items assigned to an employee should be marked as assigned in the inventory system to differentiate them from available stock. This allows tracking the value and quantity of items currently in the field. Upon return, items are either added back to the main stock or written off as lost/damaged/spent.
+
+4.  **Staff Management:**
+    *   Implement functionality to upload staff data from an Excel file. A downloadable Excel template should be provided on the same page.
 
 **User's preferred language**: Spanish. The next agent MUST respond in Spanish.
 
 **what currently exists?**
-Se ha construido una aplicación full-stack (FastAPI + React) que implementa las bases para varios módulos. La aplicación cuenta con un sistema de autenticación JWT. Se han implementado las siguientes páginas y funcionalidades:
-- **Backend:** Endpoints para autenticación, eventos, personal (con campos extendidos), inventario, incidentes, y un dashboard de estadísticas. Se ha añadido la capacidad de subir archivos para los perfiles del personal.
-- **Frontend:** Una interfaz con diseño corporativo que incluye:
-    - Login y Dashboard principal con KPIs.
-    - Páginas para gestionar Eventos, Personal, Inventario e Incidentes.
-    - Un formulario avanzado en formato de asistente (wizard) para crear y editar perfiles de personal, incluyendo una pestaña para la carga de documentos.
-    - Una nueva sección Turnos con un calendario visual.
-    - Una nueva sección Asistencia con un dashboard y gráficos.
-- **Base de Datos:** MongoDB está configurado y conectado, con un usuario de prueba creado.
+The project is a comprehensive full-stack event management application. Key features include:
+-   **Backend**: A FastAPI application with endpoints for authentication, staff, events, checklists, attendance, a detailed inventory system (with Kardex), and user/role management.
+-   **Frontend**: A React application with a dashboard, pages for managing Events (with checklists), Staff (with Excel import/export), an advanced Inventory dashboard, User/Role administration, and a real-time notification system.
+-   **Database**: MongoDB is used to store all application data.
+-   **Security**: A Role-Based Access Control (RBAC) system is in place, protecting endpoints based on user roles.
 
 **Last working item**:
-    - Last item agent was working: El agente acaba de finalizar la implementación de un nuevo lote de funcionalidades solicitadas por el usuario:
-        1.  **Carga de Documentos:** Se añadió una pestaña y la lógica de backend para subir archivos al perfil del personal.
-        2.  **Calendario de Turnos:** Se creó una nueva página () que muestra un calendario para la gestión visual de turnos.
-        3.  **Dashboard de Asistencia:** Se creó una nueva página () que muestra KPIs y gráficos sobre la asistencia del personal.
-    - Status: **USER VERIFICATION PENDING**
-    - Agent Testing Done: N (El agente solo tomó screenshots de las nuevas interfaces, pero no realizó pruebas funcionales de extremo a extremo, como subir un archivo o crear un turno).
-    - Which testing method agent to use? **both**. Se necesita el  para verificar que los nuevos componentes (calendario, gráficos, carga de archivos) son interactivos y funcionan correctamente. Se necesita el  para validar los nuevos endpoints de carga de archivos y los que alimentan los datos del calendario y los gráficos de asistencia.
-    - User Testing Done: N
+The agent was in the middle of a major overhaul of the Attendance and Shifts modules to meet new, detailed user requirements. This involved creating new backend models and endpoints and starting the corresponding frontend pages.
+
+-   **Last item agent was working**: Implementing the backend logic for  that includes assigning inventory items to an employee. The agent successfully implemented check-in *without* items but encountered a persistent  conversion error when trying to create  records. The agent decided to pause debugging the backend issue and proceeded to create the placeholder frontend files for the new features.
+-   **Status**: IN PROGRESS
+-   **Agent Testing Done**: N (Agent identified the bug via  but did not resolve it).
+-   **Which testing method agent to use?**: backend testing agent. The agent should focus on fixing the  endpoint in . Once fixed, a  command should be used to verify, followed by frontend integration.
+-   **User Testing Done**: N
 
 **All Pending/In progress Issue list**:
-  - Issue 1: Errores persistentes en el módulo de personal (P0)
-  - Issue 2: Potencial recurrencia del problema de CORS y redireccionamientos (P1)
-  
-  Issues Detail:
-  - **Issue 1:** El usuario ha reportado repetidamente errores al editar y exportar perfiles de personal. El agente realizó varias correcciones, incluyendo la eliminación de datos antiguos y la modificación de la lógica de actualización en el backend. Aunque las últimas pruebas del agente parecen exitosas, el usuario fue quien reportó el problema y aún no ha verificado la solución final.
-     - **Attempted fixes:** Se eliminaron registros de personal antiguos que no tenían campos obligatorios. Se corrigió la lógica del endpoint  para manejar correctamente los valores booleanos. Se ajustó el endpoint de exportación a Excel para que no requiera una barra final.
-     - **Next debug checklist:**
-         1.  Pedir al usuario que pruebe nuevamente el flujo de edición de un perfil de personal.
-         2.  Pedir al usuario que pruebe la funcionalidad de Exportar a Excel en la página de personal.
-         3.  Si falla, revisar los logs del backend y la consola del navegador en el momento exacto de la acción.
-         4.  Verificar que el endpoint  (sin barra final) devuelva un archivo CSV con contenido válido.
-     - **Why fix this issue and what will be achieved with the fix?** El módulo de personal es central para la aplicación y debe ser completamente funcional para que el usuario pueda gestionar a sus Luupers.
-     - **Status:** USER VERIFICATION PENDING
-     - **Is recurring issue?** Y
-     - **Should Test frontend/backend/both after fix?** both
-     - **Blocked on other issue:** None
+-   Issue 1: Backend check-in fails when inventory items are included (P0)
 
-  - **Issue 2:** La aplicación ha sufrido de forma recurrente problemas de redireccionamiento (HTTP 307) debido a un manejo inconsistente de las barras finales () en las rutas de la API de FastAPI. Esto causa errores de CORS en el frontend.
-     - **Attempted fixes:** El agente intentó múltiples soluciones: forzar barras finales en el frontend, usar  en FastAPI, y finalmente resolvió el problema (aparentemente) eliminando las barras finales de llamadas específicas en el frontend. Esta solución es frágil.
-     - **Next debug checklist:** Si el problema reaparece, se debe implementar una solución robusta en el backend. La mejor opción es usar un middleware que normalice las rutas (agregando o quitando la barra final) sin generar una redirección HTTP externa.
-     - **Why fix this issue and what will be achieved with the fix?** Eliminará una fuente constante de errores y fragilidad en la comunicación frontend-backend.
-     - **Status:** NOT STARTED (La solución actual es un parche, no un arreglo definitivo).
-     - **Is recurring issue?** Y
-     - **Should Test frontend/backend/both after fix?** backend
-     - **Blocked on other issue:** None
+**Issues Detail**:
+-   **Issue 1**: Backend check-in fails when inventory items are included
+    -   **Attempted fixes**: The agent identified the error originates when calling . The  dictionary likely contains a field that is a string but should be a BSON , or vice-versa. The agent tried to simplify the code but the error persisted. A check-in call *without* any  in the payload succeeds, confirming the problem is in the inventory assignment logic.
+    -   **Next debug checklist**:
+        1.  Go to .
+        2.  Focus on the  function.
+        3.  Print the  list just before the  call (the agent's last attempt was , but  is more appropriate for a list).
+        4.  Inspect the structure of each dictionary within the list. Pay close attention to fields like , , and  to ensure they are correctly formatted as  if the database schema expects them to be. The error  is a clear indicator of this type of mismatch.
+    -   **Why fix this issue?** This is the core functionality of the new user request. Without it, the inventory tracking during shifts cannot be implemented.
+    -   **Status**: IN PROGRESS
+    -   **Is recurring issue?** N
+    -   **Should Test frontend/backend/both after fix?** Backend
+    -   **Blocked on other issue**: None
 
 **In progress Task List**:
-  - No hay tareas en progreso. El agente completó un lote de funcionalidades.
+-   Task 1: Complete the enhanced Shifts and Attendance modules (P0)
+
+**Task Detail**:
+-   **Task 1**: Complete the enhanced Shifts and Attendance modules
+    -   **Where to resume**:
+        1.  **Backend**: First, resolve Issue 1.
+        2.  **Frontend**: The placeholder files  and  exist but need to be built.
+            -   : Implement the UI for selecting multiple employees and assigning them to a shift over a date range for a specific event.
+            -   : Build the UI with the employee search bar (Name/Document ID), check-in/out functionality, and the modal for selecting/returning inventory items and kits.
+    -   **What will be achieved with this?** This will deliver the complete, advanced workflow for managing shifts and attendance with inventory integration, as requested by the user.
+    -   **Status**: IN PROGRESS
+    -   **Should Test frontend/backend/both after fix?** Both
+    -   **Blocked on something**: Issue 1
 
 **Upcoming and Future Tasks**
-**Upcoming Tasks (P0):**
-- **Funcionalidad de Turnos:**
-    - , : Implementar la lógica de backend para crear/asignar turnos dentro de un evento.
-    - : Conectar el calendario visual con la API para mostrar y gestionar turnos reales.
-- **Funcionalidad de Asistencia:**
-    - , : Implementar la lógica de backend para el check-in/out del personal en los turnos.
-    - : Conectar los gráficos con datos reales de la API.
-- **Checklists de Eventos:**
-    - : Añadir la estructura para checklists en el modelo de evento.
-    - , : Crear endpoints y UI para gestionar checklists por fase de evento (pre, durante, post).
-
-**Future Tasks (P1):**
-- **Reportes PDF:** Implementar la generación de reportes PDF para el cierre de eventos usando .
-- **RBAC (Role-Based Access Control):** Implementar la lógica de permisos por rol en los endpoints del backend.
-- **Dashboard de Inventario:** Desarrollar el dashboard de inventario con alertas de stock, valorización y trazabilidad (Kardex).
-- **Notificaciones:** Integrar notificaciones (Push o email) para alertas importantes (ej. stock bajo, incidentes críticos).
+-   **Upcoming Tasks**:
+    -   (P1) Implement Historial de eventos por empleado (Employee Event History): This was mentioned as a planned task but has not been started. This would likely involve creating a new view or a section in the staff details page showing all past events a specific employee has worked.
+-   **Future Tasks**:
+    -   (P2) User verification and feedback session for all newly implemented features.
 
 **Completed work in this session**
-- **Backend:**
-  - Estructura base de la aplicación FastAPI con endpoints para autenticación (JWT), eventos, personal, inventario e incidentes.
-  - El modelo  fue extendido para incluir numerosos campos detallados solicitados por el usuario.
-  - Implementado un endpoint para la subida de documentos al perfil del personal ().
-- **Frontend:**
-  - Se implementó la estructura de la aplicación React con .
-  - Creadas las páginas para Login, Dashboard, Eventos, Personal, Inventario, Incidentes, Turnos y Asistencia.
-  - Desarrollado un formulario complejo tipo wizard para el alta/edición de personal ().
-  - Integrada una librería de calendario () en la página de Turnos.
-  - Integrada una librería de gráficos () en el dashboard de Asistencia.
-  - Se corrigieron múltiples errores relacionados con las rutas de la API (problema de la barra final).
+-   **API Routing**: Fixed a FastAPI route ordering issue where dynamic paths like  were overriding static paths like . (DONE)
+-   **Event Checklists**: Created a new  page to display event-specific checklists, linked from the main events list. (DONE)
+-   **RBAC and User Management**: Implemented a backend decorator for role-based access control and built a frontend UI for managing users and viewing role permissions. (DONE)
+-   **Inventory Dashboard**: Created an advanced inventory dashboard with KPIs, value/category charts, and a Kardex view for tracking item history. (DONE)
+-   **Notification System**: Implemented a backend and frontend notification system with a UI component in the header to show real-time alerts. (DONE)
+-   **Mass Staff Import**: Added functionality to the Staff page to download an Excel template and upload a filled file to bulk-create staff members. (DONE)
+-   **Auditing and Incident Alerts**: Integrated audit logging into key routes and configured automatic notifications for critical incidents. (DONE)
+
+**Earlier issues found/mentioned but not fixed**
+None. All identified issues were either resolved or are currently tracked in the Pending/In progress Issue list.
 
 **Known issue recurrence from previous fork**
-  - **Issue recurrence in previous fork:** N/A
-  - **Recurrence count:** N/A
-  - **Status:** N/A
+-   **Issue recurrence in previous fork**: None specified.
+-   **Recurrence count**: 0
+-   **Status**: NOT STARTED
 
 **Code Architecture**
 
 
 **Key Technical Concepts**
-- **Backend:** FastAPI, MongoDB (usando  como driver asíncrono), Pydantic para validación de datos, JWT para autenticación.
-- **Frontend:** React, React Router para la navegación, Axios para las llamadas a la API, Recharts para gráficos y React Big Calendar para el calendario.
-- **Arquitectura:** Aplicación de página única (SPA) con una API RESTful.
+-   **Backend**: Python, FastAPI
+-   **Frontend**: JavaScript, React, Material-UI (MUI)
+-   **Database**: MongoDB
+-   **Architecture**: RESTful API, Single Page Application (SPA)
+-   **Security**: JWT for authentication, custom RBAC decorators for authorization.
 
 **key DB schema**
-- **users:** {username, hashed_password, role}
-- **staff:** {full_name, document_type, document_number, gender, birth_date, phone, email, bank_info, emergency_contact, blood_type, has_illness, illness_description, takes_medication, medication_description, address, experience, current_occupation, uniform_size, operative_role, event_history, notes, documents: [{filename, url}], ...}
-- **events:** {name, client, location, start_date, end_date, budget, status, shifts: [], checklists: []}
-- **incidents:** {description, location: {lat, lon}, category, severity, photo_url, reported_by}
-- **inventory_items:** {name, category, unit_cost, current_stock, min_stock}
+-   : 
+-   : 
+-   : 
+-   : 
+-   : 
+-   : 
+-   : 
+-   : 
 
 **changes in tech stack**
-- El usuario aceptó cambiar la pila tecnológica sugerida (Django/PostgreSQL) por la preconfigurada en el entorno (FastAPI/MongoDB).
+None. The stack remains FastAPI, React, and MongoDB.
 
 **All files of reference**
-- : Archivo principal de la aplicación FastAPI, donde se configuran CORS y los routers.
-- : Contiene la lógica para CRUD de personal, exportación a Excel y subida de archivos. Fue modificado varias veces para corregir errores.
-- : Archivo central de Axios para la comunicación con el backend. Fue modificado varias veces para solucionar el problema de las barras finales.
-- : Página que lista el personal y contiene el botón de exportación.
-- : Componente clave con el formulario de múltiples pasos para el perfil de personal.
-- : Nueva página con el componente de calendario.
-- : Nueva página con los gráficos de asistencia.
-- : Define todas las rutas de la aplicación.
+-   : New file containing all backend logic for the improved shifts and attendance system. This is where the current bug resides.
+-   : New file defining the Pydantic models for the new system (, , etc.).
+-   : Modified to add  to the  model.
+-   : New placeholder file for the mass shift assignment UI.
+-   : New placeholder file for the check-in/out UI with inventory management.
+-   : Updated to route to the new  and  pages instead of the old ones.
 
-**Areas that need refactoring**:
-- La gestión de las rutas de la API y el problema de las barras finales (). La solución actual en el frontend es un parche. Se necesita una solución robusta en el backend, como un middleware que normalice las URLs para evitar las redirecciones HTTP que causan problemas de CORS.
+**Areas that need refactoring**
+-   The  function in  was noted by the previous agent as having redundant code and incorrect handling of . A full review and cleanup are recommended after fixing the primary bug.
 
 **key api endpoints**
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
+-   : Create new mass shift assignments.
+-   : Record an employee's check-in, including inventory items taken.
+-   : Record an employee's check-out, including inventory items returned or written off.
+-   : Fetch pre-configured inventory kits.
+-   : Download the Excel template for staff import.
+-   : Upload an Excel file to bulk-create staff.
 
 **Critical Info for New Agent**
-- El problema más persistente ha sido la gestión inconsistente de las barras finales () en las rutas de la API, lo que provoca redirecciones (307) y errores CORS. El agente actual cree haberlo solucionado ajustando las llamadas en el frontend, pero esta solución es frágil. Esté preparado para abordar este problema de manera definitiva desde el backend si vuelve a surgir.
-- El módulo de Personal es muy detallado y fue el foco de la mayoría de las solicitudes de cambio y correcciones de errores del usuario. Familiarícese con todos los campos del modelo  y la lógica del formulario .
-- Los datos de los nuevos módulos (Turnos, Asistencia) son actualmente estáticos/simulados en el frontend. La siguiente tarea es conectarlos a la API.
+-   The user has provided very specific, detailed requirements for the new Shifts and Attendance workflow. Please review the  section carefully.
+-   You are resuming mid-implementation. The immediate priority is to fix the  bug in the  backend endpoint, which is blocking all further progress on the feature.
+-   The user wants a clear distinction between available and assigned inventory. The  collection now has an  field for this purpose. Logic must be implemented to move quantities between  and  during check-in/out.
+-   The frontend has been switched to use the new (but currently empty)  and  pages. The old pages are no longer routed.
 
 **documents and test reports created in this job**
-- 
+-    (updated multiple times)
+-    (from test run in message 113)
 
-**Last 10 User Messages and any pending HUMAN messages** 
-1.  **User (msg 299):** Pide continuar con las siguientes acciones propuestas: carga de documentos, calendario de turnos y dashboard de asistencia. (Status: **IMPLEMENTED, PENDING VERIFICATION**)
-2.  **User (msg 258):** Reporta que la descarga de Excel y la edición de personal siguen fallando, y sugiere que los dos primeros perfiles creados podrían ser el problema. (Status: **ADDRESSED, PENDING VERIFICATION**)
-3.  **User (msg 219):** Reporta que los errores persisten. (Status: **ADDRESSED**)
-4.  **User (msg 176):** Reporta errores al editar/exportar personal y en las estadísticas del dashboard. (Status: **ADDRESSED, PENDING VERIFICATION**)
-5.  **User (msg 137):** Informa que el módulo de personal carga con errores. Pide que se corrija y luego se implemente el módulo de incidentes. (Status: **ADDRESSED**)
-6.  **User (msg 106):** Proporciona una lista masiva de requisitos para el módulo de personal y aprueba la implementación de turnos, checklists y reportes. (Status: **PARTIALLY IMPLEMENTED**)
-7.  **User (msg 71):** Indica que esperará los resultados del testing. (Status: **DONE**)
-8.  **User (msg 67):** Pregunta cuánto tiempo tomará el testing. (Status: **ANSWERED**)
-9.  **User (msg 61):** Confirma que tiene créditos y que el agente puede continuar. (Status: **DONE**)
-10. **User (msg 8):** Acepta usar el stack tecnológico FastAPI + React + MongoDB. (Status: **DONE**)
+**Last 10 User Messages and any pending HUMAN messages**
+1.  **Msg 305**: User provides detailed answers to the agent's clarifying questions about the new shift/attendance features, confirming mixed kit/manual item assignment, quantity tracking, handling of lost items, mass shift assignments, and removing the Late status. (PENDING IMPLEMENTATION)
+2.  **Msg 303**: Agent asks detailed clarifying questions about the new features to ensure full understanding before starting development. (ADDRESSED)
+3.  **Msg 302**: User provides a detailed feature request to overhaul the attendance and shifts modules to support inventory management during check-in/out and mass shift assignments for large teams. (PENDING IMPLEMENTATION)
+4.  **Msg 262**: User asks the agent to proceed with the next proposed tasks. (DONE/IN PROGRESS)
+5.  **Msg 261**: User asks agent to continue with proposed tasks. (DONE)
+6.  **Msg 231**: User confirms credits are available to continue. (ACKNOWLEDGED)
+7.  **Msg 230**: User confirms credits are available to continue. (ACKNOWLEDGED)
+8.  **Msg 215**: User requests the ability to mass-upload staff via an Excel file and to download a template for this. (DONE)
+9.  **Msg 163**: User asks the agent to continue with the next tasks. (DONE)
+10. **Msg 162**: User asks agent to continue with the next tasks. (DONE)
 
 **Project Health Check:**
-- **Broken:** Ninguna funcionalidad crítica está completamente rota, pero la estabilidad de los módulos de personal (edición/exportación) y dashboard está pendiente de la validación del usuario tras las últimas correcciones.
-- **Mocked:** Los datos que se muestran en las nuevas páginas de Turnos y Asistencia son estáticos. Necesitan ser conectados a la API.
+-   **Broken**: The backend  endpoint () fails with a  when the request payload includes inventory .
+-   **Mocked**: None.
 
 **3rd Party Integrations**
-- : Instalado para la futura generación de PDFs, pero aún no se ha utilizado.
+None. The application is self-contained.
 
 **Testing status**
-- **Testing agent used:** YES, pero falló o se bloqueó en una ejecución anterior, lo que obligó al agente a realizar pruebas manuales con .
-- **Troubleshoot agent used:** NO
-- **Test files created:** None
-- **Known regressions:** El problema de redireccionamiento/CORS relacionado con las barras finales de las rutas ha sido un problema recurrente que ha reaparecido después de varios intentos de solución.
+-   **Testing agent used after significant changes**: YES, for the first batch of features.
+-   **Troubleshoot agent used after agent stuck in loop**: NO
+-   **Test files created**:  exists and was used by the testing agent.
+-   **Known regressions**: The new  endpoint is not functional when assigning inventory.
 
 **Credentials to test flow:**
-- **Email:** 
-- **Password:** 
-
-**What agent forgot to execute**
-- Aún no ha implementado la funcionalidad de **checklists** por fase de evento, solicitada en el requerimiento original y recordada por el usuario.
-- La lógica real para el **control de asistencia** (check-in/out) no está implementada, solo el dashboard visual.
-- La generación de **reportes en PDF** está pendiente.
-- La implementación de **permisos por rol (RBAC)** no se ha iniciado. Todos los endpoints están protegidos solo por autenticación general.
-- El **dashboard de inventario** y el **Kardex** no han sido desarrollados.</analysis>
+-   **Email**: 
+-   **Password**: </analysis>
