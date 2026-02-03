@@ -51,7 +51,7 @@ async def create_shift_assignments(
             "$or": [
                 {"start_date": {"$lte": data.end_date}, "end_date": {"$gte": data.start_date}}
             ]
-        })
+        }, {"_id": 0})
         
         if existing:
             # Skip duplicate
@@ -75,7 +75,10 @@ async def create_shift_assignments(
         assignment_dict["created_at"] = assignment_dict["created_at"].isoformat()
         
         await db.shift_assignments.insert_one(assignment_dict)
-        assignments_created.append(assignment_dict)
+        
+        # Return without _id
+        del_assignment = {k: v for k, v in assignment_dict.items() if k != "_id"}
+        assignments_created.append(del_assignment)
     
     return {
         "message": f"Created {len(assignments_created)} shift assignments",
