@@ -9,6 +9,7 @@ import EventDetail from './pages/EventDetail';
 import Staff from './pages/Staff';
 import StaffForm from './pages/StaffForm';
 import Inventory from './pages/Inventory';
+import InventoryDashboard from './pages/InventoryDashboard';
 import Incidents from './pages/Incidents';
 import Shifts from './pages/Shifts';
 import AttendanceDashboard from './pages/AttendanceDashboard';
