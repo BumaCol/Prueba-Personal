@@ -1,6 +1,8 @@
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, Request
+from fastapi.responses import RedirectResponse
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
+from starlette.middleware.base import BaseHTTPMiddleware
 import os
 import logging
 from pathlib import Path
@@ -10,6 +12,26 @@ load_dotenv(ROOT_DIR / '.env')
 
 # Create the main app
 app = FastAPI(title="LUUP API")
+
+# Middleware to handle trailing slash redirects with HTTPS
+class TrailingSlashMiddleware(BaseHTTPMiddleware):
+    async def dispatch(self, request: Request, call_next):
+        path = request.url.path
+        # If path doesn't end with / and it's not a file request, redirect to path with /
+        if not path.endswith('/') and '.' not in path.split('/')[-1]:
+            # Check if route with trailing slash exists by trying the request
+            response = await call_next(request)
+            if response.status_code == 307:
+                # Get the redirect location and ensure it uses HTTPS in production
+                redirect_url = str(request.url)
+                if not redirect_url.endswith('/'):
+                    redirect_url += '/'
+                # Force HTTPS if original request was HTTPS
+                if request.headers.get('x-forwarded-proto') == 'https':
+                    redirect_url = redirect_url.replace('http://', 'https://')
+                return RedirectResponse(url=redirect_url, status_code=307)
+            return response
+        return await call_next(request)
 
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
