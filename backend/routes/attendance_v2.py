@@ -201,6 +201,9 @@ async def attendance_check_in(
     if is_late:
         late_minutes = int((current_time - shift_start).total_seconds() / 60)
     
+    # Generate attendance ID first
+    attendance_id = existing["id"] if existing else str(uuid.uuid4())
+    
     # Process items delivery
     items_delivered = []
     for item_data in data.items_delivered:
@@ -213,19 +216,6 @@ async def attendance_check_in(
                     detail=f"Insufficient stock for {item['name']}. Available: {item['current_stock']}"
                 )
             
-            # Create assignment record
-            assignment_record = InventoryAssignment(
-                item_id=item["id"],
-                item_name=item["name"],
-                staff_id=data.staff_id,
-                staff_name=staff["full_name"],
-                event_id=data.event_id,
-                attendance_id="",  # Will be updated
-                quantity=item_data["quantity"],
-                unit_cost=item["unit_cost"],
-                total_value=item_data["quantity"] * item["unit_cost"]
-            )
-            
             items_delivered.append({
                 "item_id": item["id"],
                 "item_name": item["name"],
@@ -234,13 +224,31 @@ async def attendance_check_in(
             })
             
             # Update inventory - move to assigned
+            current_assigned = item.get("assigned_stock", 0)
             await db.items.update_one(
                 {"id": item["id"]},
-                {
-                    "$inc": {"current_stock": -item_data["quantity"]},
-                    "$set": {"assigned_stock": item.get("assigned_stock", 0) + item_data["quantity"]}
-                }
+                {"$set": {
+                    "current_stock": item["current_stock"] - item_data["quantity"],
+                    "assigned_stock": current_assigned + item_data["quantity"]
+                }}
             )
+            
+            # Create inventory assignment record
+            inv_assignment = {
+                "id": str(uuid.uuid4()),
+                "item_id": item["id"],
+                "item_name": item["name"],
+                "staff_id": data.staff_id,
+                "staff_name": staff["full_name"],
+                "event_id": data.event_id,
+                "attendance_id": attendance_id,
+                "quantity": item_data["quantity"],
+                "unit_cost": item["unit_cost"],
+                "total_value": item_data["quantity"] * item["unit_cost"],
+                "status": "assigned",
+                "assigned_at": now.isoformat()
+            }
+            await db.inventory_assignments.insert_one(inv_assignment)
     
     # Create or update attendance record
     if existing:
@@ -255,46 +263,30 @@ async def attendance_check_in(
                 "checked_in_by": current_user["user_id"]
             }}
         )
-        attendance_id = existing["id"]
     else:
-        record = AttendanceRecord(
-            event_id=data.event_id,
-            staff_id=data.staff_id,
-            staff_name=staff["full_name"],
-            staff_document=staff.get("document_number", ""),
-            date=data.date,
-            shift_start_time=assignment["start_time"],
-            shift_end_time=assignment["end_time"],
-            check_in_time=check_in_time,
-            status="present",
-            is_late=is_late,
-            late_minutes=late_minutes,
-            items_delivered=items_delivered,
-            created_by=current_user["user_id"],
-            checked_in_by=current_user["user_id"]
-        )
-        
-        record_dict = record.model_dump()
-        record_dict["created_at"] = record_dict["created_at"].isoformat()
-        
-        await db.attendance_records.insert_one(record_dict)
-        attendance_id = record.id
-    
-    # Update inventory assignments with attendance_id
-    for item_data in items_delivered:
-        assignment_dict = InventoryAssignment(
-            item_id=item_data["item_id"],
-            item_name=item_data["item_name"],
-            staff_id=data.staff_id,
-            staff_name=staff["full_name"],
-            event_id=data.event_id,
-            attendance_id=attendance_id,
-            quantity=item_data["quantity"],
-            unit_cost=item_data["unit_cost"],
-            total_value=item_data["quantity"] * item_data["unit_cost"]
-        ).model_dump()
-        assignment_dict["assigned_at"] = assignment_dict["assigned_at"].isoformat()
-        await db.inventory_assignments.insert_one(assignment_dict)
+        record = {
+            "id": attendance_id,
+            "event_id": data.event_id,
+            "staff_id": data.staff_id,
+            "staff_name": staff["full_name"],
+            "staff_document": staff.get("document_number", ""),
+            "date": data.date,
+            "shift_start_time": assignment["start_time"],
+            "shift_end_time": assignment["end_time"],
+            "check_in_time": check_in_time,
+            "check_out_time": None,
+            "status": "present",
+            "is_late": is_late,
+            "late_minutes": late_minutes,
+            "items_delivered": items_delivered,
+            "items_returned": [],
+            "notes": "",
+            "created_at": now.isoformat(),
+            "created_by": current_user["user_id"],
+            "checked_in_by": current_user["user_id"],
+            "checked_out_by": None
+        }
+        await db.attendance_records.insert_one(record)
     
     return {
         "message": "Check-in successful",
