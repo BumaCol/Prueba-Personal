@@ -130,6 +130,286 @@ async def get_movements(item_id: str = None, event_id: str = None, current_user:
     return movements
 
 
+# =====================================================
+# INVENTORY ASSIGNMENTS HISTORY (for attendance)
+# =====================================================
+@router.get("/assignments/history")
+async def get_inventory_assignments_history(
+    event_id: str = None,
+    staff_name: str = None,
+    staff_document: str = None,
+    status: str = None,
+    date_from: str = None,
+    date_to: str = None,
+    current_user: dict = Depends(require_permission("inventory:read"))
+):
+    """Get inventory assignments history with filters"""
+    
+    # Build query
+    query = {}
+    if event_id:
+        query["event_id"] = event_id
+    if status:
+        query["status"] = status
+    
+    # Get all assignments
+    assignments = await db.inventory_assignments.find(query, {"_id": 0}).sort("assigned_at", -1).to_list(5000)
+    
+    # Filter by staff name or document (need to join with attendance_records)
+    if staff_name or staff_document:
+        # Get attendance records matching the search
+        att_query = {}
+        if staff_name:
+            att_query["staff_name"] = {"$regex": staff_name, "$options": "i"}
+        if staff_document:
+            att_query["staff_document"] = {"$regex": staff_document, "$options": "i"}
+        
+        matching_attendance = await db.attendance_records.find(att_query, {"_id": 0, "id": 1}).to_list(5000)
+        matching_ids = {a["id"] for a in matching_attendance}
+        
+        assignments = [a for a in assignments if a.get("attendance_id") in matching_ids]
+    
+    # Filter by date
+    if date_from or date_to:
+        filtered = []
+        for a in assignments:
+            assigned_date = a.get("assigned_at", "")[:10]  # Get YYYY-MM-DD
+            if date_from and assigned_date < date_from:
+                continue
+            if date_to and assigned_date > date_to:
+                continue
+            filtered.append(a)
+        assignments = filtered
+    
+    # Enrich with attendance record info (staff document, event name)
+    attendance_ids = list({a["attendance_id"] for a in assignments if a.get("attendance_id")})
+    attendance_map = {}
+    if attendance_ids:
+        att_records = await db.attendance_records.find(
+            {"id": {"$in": attendance_ids}}, 
+            {"_id": 0, "id": 1, "staff_document": 1, "date": 1, "event_id": 1}
+        ).to_list(5000)
+        attendance_map = {a["id"]: a for a in att_records}
+    
+    # Get event names
+    event_ids = list({a["event_id"] for a in assignments if a.get("event_id")})
+    event_map = {}
+    if event_ids:
+        events = await db.events.find({"id": {"$in": event_ids}}, {"_id": 0, "id": 1, "name": 1}).to_list(100)
+        event_map = {e["id"]: e["name"] for e in events}
+    
+    # Enrich assignments
+    for a in assignments:
+        att = attendance_map.get(a.get("attendance_id"), {})
+        a["staff_document"] = att.get("staff_document", "")
+        a["date"] = att.get("date", a.get("assigned_at", "")[:10])
+        a["event_name"] = event_map.get(a.get("event_id"), "")
+    
+    return assignments
+
+
+@router.get("/assignments/summary")
+async def get_inventory_assignments_summary(
+    event_id: str = None,
+    date_from: str = None,
+    date_to: str = None,
+    current_user: dict = Depends(require_permission("inventory:read"))
+):
+    """Get summary statistics of inventory assignments by status"""
+    
+    query = {}
+    if event_id:
+        query["event_id"] = event_id
+    
+    assignments = await db.inventory_assignments.find(query, {"_id": 0}).to_list(10000)
+    
+    # Filter by date if provided
+    if date_from or date_to:
+        filtered = []
+        for a in assignments:
+            assigned_date = a.get("assigned_at", "")[:10]
+            if date_from and assigned_date < date_from:
+                continue
+            if date_to and assigned_date > date_to:
+                continue
+            filtered.append(a)
+        assignments = filtered
+    
+    # Calculate summary by status
+    summary = {
+        "total": {"count": 0, "quantity": 0, "value": 0},
+        "in_use": {"count": 0, "quantity": 0, "value": 0},
+        "returned": {"count": 0, "quantity": 0, "value": 0},
+        "used": {"count": 0, "quantity": 0, "value": 0},
+        "damaged": {"count": 0, "quantity": 0, "value": 0},
+        "lost": {"count": 0, "quantity": 0, "value": 0}
+    }
+    
+    # Summary by item
+    by_item = {}
+    
+    for a in assignments:
+        status = a.get("status", "in_use")
+        quantity = a.get("quantity", 0)
+        value = a.get("total_value", 0)
+        item_name = a.get("item_name", "Unknown")
+        
+        # Total
+        summary["total"]["count"] += 1
+        summary["total"]["quantity"] += quantity
+        summary["total"]["value"] += value
+        
+        # By status
+        if status in summary:
+            summary[status]["count"] += 1
+            summary[status]["quantity"] += quantity
+            summary[status]["value"] += value
+        
+        # By item
+        if item_name not in by_item:
+            by_item[item_name] = {
+                "item_id": a.get("item_id"),
+                "item_name": item_name,
+                "total_assigned": 0,
+                "returned": 0,
+                "used": 0,
+                "damaged": 0,
+                "lost": 0,
+                "in_use": 0,
+                "total_value": 0
+            }
+        
+        by_item[item_name]["total_assigned"] += quantity
+        by_item[item_name]["total_value"] += value
+        if status in by_item[item_name]:
+            by_item[item_name][status] += quantity
+    
+    return {
+        "summary": summary,
+        "by_item": list(by_item.values())
+    }
+
+
+@router.get("/assignments/export")
+async def export_inventory_assignments(
+    event_id: str = None,
+    staff_name: str = None,
+    staff_document: str = None,
+    status: str = None,
+    date_from: str = None,
+    date_to: str = None,
+    current_user: dict = Depends(require_permission("inventory:read"))
+):
+    """Export inventory assignments to Excel"""
+    import openpyxl
+    from openpyxl.styles import Font, PatternFill, Alignment
+    from openpyxl.utils import get_column_letter
+    from io import BytesIO
+    from datetime import datetime
+    
+    # Get filtered assignments (reuse logic from history endpoint)
+    query = {}
+    if event_id:
+        query["event_id"] = event_id
+    if status:
+        query["status"] = status
+    
+    assignments = await db.inventory_assignments.find(query, {"_id": 0}).sort("assigned_at", -1).to_list(10000)
+    
+    # Filter by staff
+    if staff_name or staff_document:
+        att_query = {}
+        if staff_name:
+            att_query["staff_name"] = {"$regex": staff_name, "$options": "i"}
+        if staff_document:
+            att_query["staff_document"] = {"$regex": staff_document, "$options": "i"}
+        
+        matching_attendance = await db.attendance_records.find(att_query, {"_id": 0, "id": 1}).to_list(5000)
+        matching_ids = {a["id"] for a in matching_attendance}
+        assignments = [a for a in assignments if a.get("attendance_id") in matching_ids]
+    
+    # Filter by date
+    if date_from or date_to:
+        filtered = []
+        for a in assignments:
+            assigned_date = a.get("assigned_at", "")[:10]
+            if date_from and assigned_date < date_from:
+                continue
+            if date_to and assigned_date > date_to:
+                continue
+            filtered.append(a)
+        assignments = filtered
+    
+    # Enrich with attendance and event info
+    attendance_ids = list({a["attendance_id"] for a in assignments if a.get("attendance_id")})
+    attendance_map = {}
+    if attendance_ids:
+        att_records = await db.attendance_records.find(
+            {"id": {"$in": attendance_ids}}, 
+            {"_id": 0, "id": 1, "staff_document": 1, "date": 1}
+        ).to_list(5000)
+        attendance_map = {a["id"]: a for a in att_records}
+    
+    event_ids = list({a["event_id"] for a in assignments if a.get("event_id")})
+    event_map = {}
+    if event_ids:
+        events = await db.events.find({"id": {"$in": event_ids}}, {"_id": 0, "id": 1, "name": 1}).to_list(100)
+        event_map = {e["id"]: e["name"] for e in events}
+    
+    # Create Excel
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Historial Asignaciones"
+    
+    # Headers
+    headers = ["Fecha", "Evento", "Empleado", "Documento", "Item", "Cantidad", "Costo Unit.", "Valor Total", "Estado"]
+    header_fill = PatternFill(start_color="1A4D2E", end_color="1A4D2E", fill_type="solid")
+    header_font = Font(bold=True, color="FFFFFF")
+    
+    for col_idx, header in enumerate(headers, 1):
+        cell = ws.cell(row=1, column=col_idx, value=header)
+        cell.fill = header_fill
+        cell.font = header_font
+        cell.alignment = Alignment(horizontal="center")
+        ws.column_dimensions[get_column_letter(col_idx)].width = 18
+    
+    # Status labels
+    status_labels = {
+        "in_use": "En Uso",
+        "returned": "Devuelto",
+        "used": "Gastado",
+        "damaged": "Dañado",
+        "lost": "Perdido"
+    }
+    
+    # Data rows
+    for row_idx, a in enumerate(assignments, 2):
+        att = attendance_map.get(a.get("attendance_id"), {})
+        date = att.get("date", a.get("assigned_at", "")[:10])
+        
+        ws.cell(row=row_idx, column=1, value=date)
+        ws.cell(row=row_idx, column=2, value=event_map.get(a.get("event_id"), ""))
+        ws.cell(row=row_idx, column=3, value=a.get("staff_name", ""))
+        ws.cell(row=row_idx, column=4, value=att.get("staff_document", ""))
+        ws.cell(row=row_idx, column=5, value=a.get("item_name", ""))
+        ws.cell(row=row_idx, column=6, value=a.get("quantity", 0))
+        ws.cell(row=row_idx, column=7, value=a.get("unit_cost", 0))
+        ws.cell(row=row_idx, column=8, value=a.get("total_value", 0))
+        ws.cell(row=row_idx, column=9, value=status_labels.get(a.get("status"), a.get("status", "")))
+    
+    # Save to bytes
+    output = BytesIO()
+    wb.save(output)
+    output.seek(0)
+    
+    filename = f"historial_asignaciones_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx"
+    
+    return StreamingResponse(
+        output,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f"attachment; filename={filename}"}
+    )
+
 
 # Dashboard and Analytics endpoints
 @router.get("/dashboard")
