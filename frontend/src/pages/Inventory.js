@@ -221,7 +221,44 @@ const Inventory = () => {
           <h1 className="text-4xl font-bold text-[#1A4D2E] mb-2" data-testid="inventory-title">Inventario</h1>
           <p className="text-gray-600">Control de stock y movimientos</p>
         </div>
-        <div className="flex gap-3">
+        <div className="flex gap-3 flex-wrap">
+          {/* Import/Export buttons */}
+          <input
+            type="file"
+            ref={fileInputRef}
+            onChange={handleImportFile}
+            accept=".xlsx,.xls"
+            className="hidden"
+          />
+          <Button 
+            variant="outline" 
+            onClick={handleDownloadTemplate}
+            className="border-[#1A4D2E] text-[#1A4D2E]"
+            data-testid="download-template-button"
+          >
+            <FileSpreadsheet className="mr-2" size={18} />
+            Plantilla
+          </Button>
+          <Button 
+            variant="outline"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={importing}
+            className="border-[#1A4D2E] text-[#1A4D2E]"
+            data-testid="import-button"
+          >
+            <Upload className="mr-2" size={18} />
+            {importing ? 'Importando...' : 'Importar'}
+          </Button>
+          <Button 
+            variant="outline"
+            onClick={handleExportInventory}
+            className="border-[#1A4D2E] text-[#1A4D2E]"
+            data-testid="export-button"
+          >
+            <Download className="mr-2" size={18} />
+            Exportar
+          </Button>
+          
           <Dialog open={isItemDialogOpen} onOpenChange={setIsItemDialogOpen}>
             <DialogTrigger asChild>
               <Button className="bg-[#1A4D2E] hover:bg-[#143D24] text-white" data-testid="add-item-button">
