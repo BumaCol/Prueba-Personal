@@ -542,14 +542,14 @@ const InventoryDashboard = () => {
                 <div>
                   <Label className="text-xs">Estado</Label>
                   <Select 
-                    value={filters.status} 
-                    onValueChange={(v) => setFilters({...filters, status: v})}
+                    value={filters.status || "all"} 
+                    onValueChange={(v) => setFilters({...filters, status: v === "all" ? "" : v})}
                   >
                     <SelectTrigger className="h-9">
                       <SelectValue placeholder="Todos" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="">Todos</SelectItem>
+                      <SelectItem value="all">Todos</SelectItem>
                       <SelectItem value="returned">Devuelto</SelectItem>
                       <SelectItem value="used">Gastado</SelectItem>
                       <SelectItem value="damaged">Dañado</SelectItem>
