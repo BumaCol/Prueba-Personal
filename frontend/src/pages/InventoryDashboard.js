@@ -2,49 +2,81 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Button } from '../components/ui/button';
+import { Input } from '../components/ui/input';
+import { Label } from '../components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { 
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
-  PieChart, Pie, Cell, LineChart, Line
+  PieChart, Pie, Cell
 } from 'recharts';
 import { toast } from 'sonner';
 import { 
   Package, AlertTriangle, TrendingUp, DollarSign, 
-  ArrowUpCircle, ArrowDownCircle, History, BarChart3, FileText
+  ArrowUpCircle, ArrowDownCircle, History, BarChart3, Search,
+  Download, CheckCircle, XCircle, AlertOctagon, Trash2, RefreshCw
 } from 'lucide-react';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
 
 const CATEGORY_COLORS = {
-  cleaning: '#4CAF50',
-  equipment: '#2196F3',
-  safety: '#FF9800',
-  bags: '#9C27B0',
-  tools: '#F44336',
-  other: '#607D8B'
+  insumos: '#4CAF50',
+  equipos: '#2196F3',
+  uniformes: '#FF9800',
+  herramientas: '#9C27B0',
+  otros: '#607D8B'
 };
 
 const CATEGORY_LABELS = {
-  cleaning: 'Limpieza',
-  equipment: 'Equipo',
-  safety: 'Seguridad',
-  bags: 'Bolsas',
-  tools: 'Herramientas',
-  other: 'Otros'
+  insumos: 'Insumos',
+  equipos: 'Equipos',
+  uniformes: 'Uniformes',
+  herramientas: 'Herramientas',
+  otros: 'Otros'
+};
+
+const STATUS_COLORS = {
+  returned: '#4CAF50',
+  used: '#2196F3',
+  damaged: '#FF9800',
+  lost: '#E53935',
+  in_use: '#9C27B0'
+};
+
+const STATUS_LABELS = {
+  returned: 'Devuelto',
+  used: 'Gastado',
+  damaged: 'Dañado',
+  lost: 'Perdido',
+  in_use: 'En Uso'
 };
 
 const InventoryDashboard = () => {
   const navigate = useNavigate();
   const [dashboardData, setDashboardData] = useState(null);
   const [valuationData, setValuationData] = useState(null);
+  const [assignmentsSummary, setAssignmentsSummary] = useState(null);
+  const [assignmentsHistory, setAssignmentsHistory] = useState([]);
+  const [events, setEvents] = useState([]);
   const [selectedItem, setSelectedItem] = useState(null);
   const [kardexData, setKardexData] = useState(null);
   const [isKardexOpen, setIsKardexOpen] = useState(false);
   const [loading, setLoading] = useState(true);
+  
+  // Filters
+  const [filters, setFilters] = useState({
+    event_id: '',
+    staff_name: '',
+    staff_document: '',
+    status: '',
+    date_from: '',
+    date_to: ''
+  });
 
   useEffect(() => {
     fetchData();
+    fetchEvents();
   }, []);
 
   const fetchData = async () => {
@@ -52,21 +84,90 @@ const InventoryDashboard = () => {
       const token = localStorage.getItem('token');
       const headers = { 'Authorization': `Bearer ${token}` };
 
-      const [dashboardRes, valuationRes] = await Promise.all([
+      const [dashboardRes, valuationRes, summaryRes] = await Promise.all([
         fetch(`${API_URL}/api/inventory/dashboard`, { headers }),
-        fetch(`${API_URL}/api/inventory/valuation`, { headers })
+        fetch(`${API_URL}/api/inventory/valuation`, { headers }),
+        fetch(`${API_URL}/api/inventory/assignments/summary`, { headers })
       ]);
 
-      if (dashboardRes.ok) {
-        setDashboardData(await dashboardRes.json());
-      }
-      if (valuationRes.ok) {
-        setValuationData(await valuationRes.json());
-      }
+      if (dashboardRes.ok) setDashboardData(await dashboardRes.json());
+      if (valuationRes.ok) setValuationData(await valuationRes.json());
+      if (summaryRes.ok) setAssignmentsSummary(await summaryRes.json());
     } catch (error) {
       toast.error('Error al cargar datos del dashboard');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchEvents = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const response = await fetch(`${API_URL}/api/events`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (response.ok) {
+        setEvents(await response.json());
+      }
+    } catch (error) {
+      console.error('Error fetching events');
+    }
+  };
+
+  const fetchAssignmentsHistory = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const params = new URLSearchParams();
+      
+      if (filters.event_id) params.append('event_id', filters.event_id);
+      if (filters.staff_name) params.append('staff_name', filters.staff_name);
+      if (filters.staff_document) params.append('staff_document', filters.staff_document);
+      if (filters.status) params.append('status', filters.status);
+      if (filters.date_from) params.append('date_from', filters.date_from);
+      if (filters.date_to) params.append('date_to', filters.date_to);
+      
+      const response = await fetch(`${API_URL}/api/inventory/assignments/history?${params}`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      
+      if (response.ok) {
+        setAssignmentsHistory(await response.json());
+      }
+    } catch (error) {
+      toast.error('Error al cargar historial');
+    }
+  };
+
+  const handleExportHistory = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const params = new URLSearchParams();
+      
+      if (filters.event_id) params.append('event_id', filters.event_id);
+      if (filters.staff_name) params.append('staff_name', filters.staff_name);
+      if (filters.staff_document) params.append('staff_document', filters.staff_document);
+      if (filters.status) params.append('status', filters.status);
+      if (filters.date_from) params.append('date_from', filters.date_from);
+      if (filters.date_to) params.append('date_to', filters.date_to);
+      
+      const response = await fetch(`${API_URL}/api/inventory/assignments/export?${params}`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      
+      if (response.ok) {
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `historial_asignaciones_${new Date().toISOString().split('T')[0]}.xlsx`;
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(url);
+        document.body.removeChild(a);
+        toast.success('Historial exportado');
+      }
+    } catch (error) {
+      toast.error('Error al exportar');
     }
   };
 
@@ -90,26 +191,28 @@ const InventoryDashboard = () => {
     return <div className="flex items-center justify-center h-full"><div className="text-gray-500">Cargando...</div></div>;
   }
 
-  if (!dashboardData) {
-    return <div className="flex items-center justify-center h-full"><div className="text-gray-500">No hay datos disponibles</div></div>;
-  }
+  // Prepare chart data for status distribution
+  const statusChartData = assignmentsSummary ? [
+    { name: 'Devuelto', value: assignmentsSummary.summary.returned.quantity, fill: STATUS_COLORS.returned },
+    { name: 'Gastado', value: assignmentsSummary.summary.used.quantity, fill: STATUS_COLORS.used },
+    { name: 'Dañado', value: assignmentsSummary.summary.damaged.quantity, fill: STATUS_COLORS.damaged },
+    { name: 'Perdido', value: assignmentsSummary.summary.lost.quantity, fill: STATUS_COLORS.lost },
+    { name: 'En Uso', value: assignmentsSummary.summary.in_use.quantity, fill: STATUS_COLORS.in_use }
+  ].filter(d => d.value > 0) : [];
 
-  // Prepare chart data
-  const categoryChartData = Object.entries(dashboardData.by_category || {}).map(([key, value]) => ({
+  const categoryChartData = dashboardData ? Object.entries(dashboardData.by_category || {}).map(([key, value]) => ({
     name: CATEGORY_LABELS[key] || key,
     value: value.value,
     count: value.count,
     fill: CATEGORY_COLORS[key] || '#607D8B'
-  }));
-
-  const pieData = categoryChartData.filter(d => d.value > 0);
+  })) : [];
 
   return (
     <div className="p-8" data-testid="inventory-dashboard">
       <div className="flex justify-between items-center mb-6">
         <div>
           <h1 className="text-4xl font-bold text-[#1A4D2E] mb-2">Dashboard de Inventario</h1>
-          <p className="text-gray-600">Análisis y métricas del inventario</p>
+          <p className="text-gray-600">Análisis, métricas y seguimiento de asignaciones</p>
         </div>
         <Button 
           onClick={() => navigate('/inventory')}
@@ -121,8 +224,8 @@ const InventoryDashboard = () => {
         </Button>
       </div>
 
-      {/* Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+      {/* Summary Cards - Stock Status */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
         <Card className="border-l-4 border-l-[#1A4D2E]">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-gray-600">Total Ítems</CardTitle>
@@ -130,19 +233,19 @@ const InventoryDashboard = () => {
           </CardHeader>
           <CardContent>
             <div className="text-3xl font-bold text-[#1A4D2E]">
-              {dashboardData.summary.total_items}
+              {dashboardData?.summary?.total_items || 0}
             </div>
           </CardContent>
         </Card>
 
         <Card className="border-l-4 border-l-[#4CAF50]">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-gray-600">Valor Total</CardTitle>
+            <CardTitle className="text-sm font-medium text-gray-600">Valor Total Stock</CardTitle>
             <DollarSign className="h-5 w-5 text-[#4CAF50]" />
           </CardHeader>
           <CardContent>
             <div className="text-3xl font-bold text-[#1F2937]">
-              ${dashboardData.summary.total_value.toLocaleString('es-CO', { maximumFractionDigits: 0 })}
+              ${(dashboardData?.summary?.total_value || 0).toLocaleString('es-CO', { maximumFractionDigits: 0 })}
             </div>
           </CardContent>
         </Card>
@@ -154,9 +257,8 @@ const InventoryDashboard = () => {
           </CardHeader>
           <CardContent>
             <div className="text-3xl font-bold text-[#FF9F1C]">
-              {dashboardData.summary.low_stock_count}
+              {dashboardData?.summary?.low_stock_count || 0}
             </div>
-            <p className="text-xs text-gray-500 mt-1">Requieren atención</p>
           </CardContent>
         </Card>
 
@@ -167,56 +269,90 @@ const InventoryDashboard = () => {
           </CardHeader>
           <CardContent>
             <div className="text-3xl font-bold text-[#E53935]">
-              {dashboardData.summary.out_of_stock_count}
+              {dashboardData?.summary?.out_of_stock_count || 0}
             </div>
-            <p className="text-xs text-gray-500 mt-1">Agotados</p>
           </CardContent>
         </Card>
       </div>
 
-      {/* Alerts Section */}
-      {(dashboardData.alerts.low_stock.length > 0 || dashboardData.alerts.out_of_stock.length > 0) && (
-        <Card className="mb-8 bg-red-50 border-red-200">
-          <CardHeader>
-            <CardTitle className="text-red-900 flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5" />
-              Alertas de Stock
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {dashboardData.alerts.out_of_stock.length > 0 && (
-                <div>
-                  <h4 className="font-semibold text-red-800 mb-2">Sin Stock:</h4>
-                  <div className="space-y-1">
-                    {dashboardData.alerts.out_of_stock.map(item => (
-                      <div key={item.id} className="text-sm text-red-700 flex items-center gap-2">
-                        <span className="w-2 h-2 bg-red-600 rounded-full"></span>
-                        {item.name} ({item.code})
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-              {dashboardData.alerts.low_stock.length > 0 && (
-                <div>
-                  <h4 className="font-semibold text-orange-800 mb-2">Stock Bajo:</h4>
-                  <div className="space-y-1">
-                    {dashboardData.alerts.low_stock.slice(0, 5).map(item => (
-                      <div key={item.id} className="text-sm text-orange-700 flex items-center justify-between">
-                        <span className="flex items-center gap-2">
-                          <span className="w-2 h-2 bg-orange-600 rounded-full"></span>
-                          {item.name}
-                        </span>
-                        <span className="font-medium">{item.current_stock}/{item.min_stock} {item.unit}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          </CardContent>
-        </Card>
+      {/* Assignment Status Cards */}
+      {assignmentsSummary && (
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
+          <Card className="bg-green-50 border-green-200">
+            <CardContent className="pt-4">
+              <div className="flex items-center gap-2 mb-2">
+                <CheckCircle className="h-5 w-5 text-green-600" />
+                <span className="text-sm font-medium text-green-800">Devueltos</span>
+              </div>
+              <div className="text-2xl font-bold text-green-700">
+                {assignmentsSummary.summary.returned.quantity}
+              </div>
+              <div className="text-xs text-green-600">
+                ${assignmentsSummary.summary.returned.value.toLocaleString()}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-blue-50 border-blue-200">
+            <CardContent className="pt-4">
+              <div className="flex items-center gap-2 mb-2">
+                <Package className="h-5 w-5 text-blue-600" />
+                <span className="text-sm font-medium text-blue-800">Gastados</span>
+              </div>
+              <div className="text-2xl font-bold text-blue-700">
+                {assignmentsSummary.summary.used.quantity}
+              </div>
+              <div className="text-xs text-blue-600">
+                ${assignmentsSummary.summary.used.value.toLocaleString()}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-yellow-50 border-yellow-200">
+            <CardContent className="pt-4">
+              <div className="flex items-center gap-2 mb-2">
+                <AlertOctagon className="h-5 w-5 text-yellow-600" />
+                <span className="text-sm font-medium text-yellow-800">Dañados</span>
+              </div>
+              <div className="text-2xl font-bold text-yellow-700">
+                {assignmentsSummary.summary.damaged.quantity}
+              </div>
+              <div className="text-xs text-yellow-600">
+                ${assignmentsSummary.summary.damaged.value.toLocaleString()}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-red-50 border-red-200">
+            <CardContent className="pt-4">
+              <div className="flex items-center gap-2 mb-2">
+                <XCircle className="h-5 w-5 text-red-600" />
+                <span className="text-sm font-medium text-red-800">Perdidos</span>
+              </div>
+              <div className="text-2xl font-bold text-red-700">
+                {assignmentsSummary.summary.lost.quantity}
+              </div>
+              <div className="text-xs text-red-600">
+                ${assignmentsSummary.summary.lost.value.toLocaleString()}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-purple-50 border-purple-200">
+            <CardContent className="pt-4">
+              <div className="flex items-center gap-2 mb-2">
+                <RefreshCw className="h-5 w-5 text-purple-600" />
+                <span className="text-sm font-medium text-purple-800">En Uso</span>
+              </div>
+              <div className="text-2xl font-bold text-purple-700">
+                {assignmentsSummary.summary.in_use.quantity}
+              </div>
+              <div className="text-xs text-purple-600">
+                ${assignmentsSummary.summary.in_use.value.toLocaleString()}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
       )}
 
       <Tabs defaultValue="overview">
@@ -225,52 +361,57 @@ const InventoryDashboard = () => {
             <BarChart3 className="h-4 w-4" />
             Resumen
           </TabsTrigger>
+          <TabsTrigger value="by-item" className="gap-2">
+            <Package className="h-4 w-4" />
+            Por Ítem
+          </TabsTrigger>
+          <TabsTrigger value="history" className="gap-2" onClick={fetchAssignmentsHistory}>
+            <History className="h-4 w-4" />
+            Historial
+          </TabsTrigger>
           <TabsTrigger value="valuation" className="gap-2">
             <DollarSign className="h-4 w-4" />
             Valorización
-          </TabsTrigger>
-          <TabsTrigger value="activity" className="gap-2">
-            <TrendingUp className="h-4 w-4" />
-            Actividad
           </TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Category Distribution Chart */}
+            {/* Status Distribution Chart */}
             <Card>
               <CardHeader>
-                <CardTitle className="text-[#1A4D2E]">Distribución por Categoría</CardTitle>
+                <CardTitle className="text-[#1A4D2E]">Distribución por Estado</CardTitle>
               </CardHeader>
               <CardContent>
-                {pieData.length > 0 ? (
+                {statusChartData.length > 0 ? (
                   <ResponsiveContainer width="100%" height={300}>
                     <PieChart>
                       <Pie
-                        data={pieData}
+                        data={statusChartData}
                         cx="50%"
                         cy="50%"
                         labelLine={false}
-                        label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
+                        label={({ name, value }) => `${name}: ${value}`}
                         outerRadius={80}
                         dataKey="value"
                       >
-                        {pieData.map((entry, index) => (
+                        {statusChartData.map((entry, index) => (
                           <Cell key={`cell-${index}`} fill={entry.fill} />
                         ))}
                       </Pie>
-                      <Tooltip formatter={(value) => `$${value.toLocaleString()}`} />
+                      <Tooltip />
+                      <Legend />
                     </PieChart>
                   </ResponsiveContainer>
                 ) : (
                   <div className="h-[300px] flex items-center justify-center text-gray-500">
-                    No hay datos
+                    No hay asignaciones registradas
                   </div>
                 )}
               </CardContent>
             </Card>
 
-            {/* Category Value Bar Chart */}
+            {/* Category Distribution */}
             <Card>
               <CardHeader>
                 <CardTitle className="text-[#1A4D2E]">Valor por Categoría</CardTitle>
@@ -297,73 +438,210 @@ const InventoryDashboard = () => {
                 )}
               </CardContent>
             </Card>
-
-            {/* Top Moving Items */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-[#1A4D2E]">Ítems con Más Movimiento</CardTitle>
-              </CardHeader>
-              <CardContent>
-                {dashboardData.top_moving_items.length > 0 ? (
-                  <div className="space-y-3">
-                    {dashboardData.top_moving_items.map((item, index) => (
-                      <div 
-                        key={item.id} 
-                        className="flex items-center justify-between p-3 bg-gray-50 rounded-lg cursor-pointer hover:bg-gray-100"
-                        onClick={() => fetchKardex(item.id)}
-                      >
-                        <div className="flex items-center gap-3">
-                          <span className="w-8 h-8 rounded-full bg-[#1A4D2E] text-white flex items-center justify-center text-sm font-bold">
-                            {index + 1}
-                          </span>
-                          <span className="font-medium">{item.name}</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm text-gray-500">{item.movement_count} movimientos</span>
-                          <History className="h-4 w-4 text-gray-400" />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="text-center py-8 text-gray-500">
-                    No hay movimientos registrados
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-
-            {/* Recent Activity Summary */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-[#1A4D2E]">Actividad Reciente</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-2 gap-4 mb-4">
-                  <div className="p-4 bg-green-50 rounded-lg text-center">
-                    <ArrowUpCircle className="h-8 w-8 text-green-600 mx-auto mb-2" />
-                    <div className="text-2xl font-bold text-green-700">{dashboardData.recent_activity.entries}</div>
-                    <p className="text-sm text-green-600">Entradas</p>
-                  </div>
-                  <div className="p-4 bg-red-50 rounded-lg text-center">
-                    <ArrowDownCircle className="h-8 w-8 text-red-600 mx-auto mb-2" />
-                    <div className="text-2xl font-bold text-red-700">{dashboardData.recent_activity.exits}</div>
-                    <p className="text-sm text-red-600">Salidas</p>
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  {dashboardData.recent_activity.last_movements.slice(0, 5).map((movement) => (
-                    <div key={movement.id} className="flex items-center justify-between text-sm border-b pb-2">
-                      <span className="text-gray-600">{movement.reason}</span>
-                      <span className={movement.movement_type === 'in' ? 'text-green-600' : 'text-red-600'}>
-                        {movement.movement_type === 'in' ? '+' : '-'}{movement.quantity}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
           </div>
+        </TabsContent>
+
+        <TabsContent value="by-item">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-[#1A4D2E]">Resumen por Ítem</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {assignmentsSummary?.by_item?.length > 0 ? (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b bg-gray-50">
+                        <th className="text-left p-3">Ítem</th>
+                        <th className="text-right p-3">Total Asignado</th>
+                        <th className="text-right p-3 text-green-700">Devueltos</th>
+                        <th className="text-right p-3 text-blue-700">Gastados</th>
+                        <th className="text-right p-3 text-yellow-700">Dañados</th>
+                        <th className="text-right p-3 text-red-700">Perdidos</th>
+                        <th className="text-right p-3 text-purple-700">En Uso</th>
+                        <th className="text-right p-3">Valor Total</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {assignmentsSummary.by_item.map((item) => (
+                        <tr key={item.item_id} className="border-b hover:bg-gray-50">
+                          <td className="p-3 font-medium">{item.item_name}</td>
+                          <td className="p-3 text-right font-semibold">{item.total_assigned}</td>
+                          <td className="p-3 text-right text-green-700">{item.returned}</td>
+                          <td className="p-3 text-right text-blue-700">{item.used}</td>
+                          <td className="p-3 text-right text-yellow-700">{item.damaged}</td>
+                          <td className="p-3 text-right text-red-700">{item.lost}</td>
+                          <td className="p-3 text-right text-purple-700">{item.in_use}</td>
+                          <td className="p-3 text-right font-semibold">${item.total_value.toLocaleString()}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div className="text-center py-8 text-gray-500">
+                  No hay asignaciones registradas
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="history">
+          <Card>
+            <CardHeader>
+              <div className="flex flex-col md:flex-row justify-between gap-4">
+                <CardTitle className="text-[#1A4D2E]">Historial de Asignaciones</CardTitle>
+                <Button onClick={handleExportHistory} variant="outline" className="gap-2">
+                  <Download className="h-4 w-4" />
+                  Exportar Excel
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent>
+              {/* Filters */}
+              <div className="grid grid-cols-2 md:grid-cols-6 gap-3 mb-6 p-4 bg-gray-50 rounded-lg">
+                <div>
+                  <Label className="text-xs">Evento</Label>
+                  <Select 
+                    value={filters.event_id} 
+                    onValueChange={(v) => setFilters({...filters, event_id: v})}
+                  >
+                    <SelectTrigger className="h-9">
+                      <SelectValue placeholder="Todos" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="">Todos</SelectItem>
+                      {events.map(e => (
+                        <SelectItem key={e.id} value={e.id}>{e.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                
+                <div>
+                  <Label className="text-xs">Nombre Empleado</Label>
+                  <Input 
+                    placeholder="Buscar..."
+                    value={filters.staff_name}
+                    onChange={(e) => setFilters({...filters, staff_name: e.target.value})}
+                    className="h-9"
+                  />
+                </div>
+                
+                <div>
+                  <Label className="text-xs">Documento</Label>
+                  <Input 
+                    placeholder="Buscar..."
+                    value={filters.staff_document}
+                    onChange={(e) => setFilters({...filters, staff_document: e.target.value})}
+                    className="h-9"
+                  />
+                </div>
+                
+                <div>
+                  <Label className="text-xs">Estado</Label>
+                  <Select 
+                    value={filters.status} 
+                    onValueChange={(v) => setFilters({...filters, status: v})}
+                  >
+                    <SelectTrigger className="h-9">
+                      <SelectValue placeholder="Todos" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="">Todos</SelectItem>
+                      <SelectItem value="returned">Devuelto</SelectItem>
+                      <SelectItem value="used">Gastado</SelectItem>
+                      <SelectItem value="damaged">Dañado</SelectItem>
+                      <SelectItem value="lost">Perdido</SelectItem>
+                      <SelectItem value="in_use">En Uso</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                
+                <div>
+                  <Label className="text-xs">Desde</Label>
+                  <Input 
+                    type="date"
+                    value={filters.date_from}
+                    onChange={(e) => setFilters({...filters, date_from: e.target.value})}
+                    className="h-9"
+                  />
+                </div>
+                
+                <div>
+                  <Label className="text-xs">Hasta</Label>
+                  <Input 
+                    type="date"
+                    value={filters.date_to}
+                    onChange={(e) => setFilters({...filters, date_to: e.target.value})}
+                    className="h-9"
+                  />
+                </div>
+                
+                <div className="md:col-span-6 flex gap-2">
+                  <Button onClick={fetchAssignmentsHistory} className="bg-[#1A4D2E] hover:bg-[#143D24]">
+                    <Search className="h-4 w-4 mr-2" />
+                    Buscar
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    onClick={() => setFilters({event_id: '', staff_name: '', staff_document: '', status: '', date_from: '', date_to: ''})}
+                  >
+                    Limpiar
+                  </Button>
+                </div>
+              </div>
+
+              {/* Results Table */}
+              {assignmentsHistory.length > 0 ? (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b bg-gray-50">
+                        <th className="text-left p-3">Fecha</th>
+                        <th className="text-left p-3">Evento</th>
+                        <th className="text-left p-3">Empleado</th>
+                        <th className="text-left p-3">Documento</th>
+                        <th className="text-left p-3">Ítem</th>
+                        <th className="text-right p-3">Cantidad</th>
+                        <th className="text-right p-3">Valor</th>
+                        <th className="text-center p-3">Estado</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {assignmentsHistory.map((a) => (
+                        <tr key={a.id} className="border-b hover:bg-gray-50">
+                          <td className="p-3">{a.date}</td>
+                          <td className="p-3">{a.event_name}</td>
+                          <td className="p-3 font-medium">{a.staff_name}</td>
+                          <td className="p-3">{a.staff_document}</td>
+                          <td className="p-3">{a.item_name}</td>
+                          <td className="p-3 text-right">{a.quantity}</td>
+                          <td className="p-3 text-right">${(a.total_value || 0).toLocaleString()}</td>
+                          <td className="p-3 text-center">
+                            <span 
+                              className="px-2 py-1 rounded-full text-xs text-white"
+                              style={{ backgroundColor: STATUS_COLORS[a.status] || '#607D8B' }}
+                            >
+                              {STATUS_LABELS[a.status] || a.status}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  <div className="mt-4 text-sm text-gray-500">
+                    Total: {assignmentsHistory.length} registros
+                  </div>
+                </div>
+              ) : (
+                <div className="text-center py-8 text-gray-500">
+                  {assignmentsHistory.length === 0 ? 'Haz clic en "Buscar" para cargar el historial' : 'No se encontraron registros'}
+                </div>
+              )}
+            </CardContent>
+          </Card>
         </TabsContent>
 
         <TabsContent value="valuation">
@@ -372,7 +650,7 @@ const InventoryDashboard = () => {
               <CardTitle className="text-[#1A4D2E]">Valorización del Inventario</CardTitle>
             </CardHeader>
             <CardContent>
-              {valuationData && valuationData.items.length > 0 ? (
+              {valuationData?.items?.length > 0 ? (
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
@@ -400,8 +678,8 @@ const InventoryDashboard = () => {
                             </span>
                           </td>
                           <td className="p-3 text-right">{item.current_stock} {item.unit}</td>
-                          <td className="p-3 text-right">${item.unit_cost.toLocaleString()}</td>
-                          <td className="p-3 text-right font-semibold">${item.total_value.toLocaleString()}</td>
+                          <td className="p-3 text-right">${item.unit_cost?.toLocaleString()}</td>
+                          <td className="p-3 text-right font-semibold">${item.total_value?.toLocaleString()}</td>
                           <td className="p-3 text-center">
                             <Button 
                               variant="ghost" 
@@ -418,7 +696,7 @@ const InventoryDashboard = () => {
                     <tfoot>
                       <tr className="bg-[#1A4D2E] text-white font-semibold">
                         <td colSpan={5} className="p-3">TOTAL</td>
-                        <td className="p-3 text-right">${valuationData.total_value.toLocaleString()}</td>
+                        <td className="p-3 text-right">${valuationData.total_value?.toLocaleString()}</td>
                         <td></td>
                       </tr>
                     </tfoot>
@@ -427,53 +705,6 @@ const InventoryDashboard = () => {
               ) : (
                 <div className="text-center py-8 text-gray-500">
                   No hay ítems en el inventario
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="activity">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-[#1A4D2E]">Historial de Movimientos</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {dashboardData.recent_activity.last_movements.length > 0 ? (
-                <div className="space-y-3">
-                  {dashboardData.recent_activity.last_movements.map((movement) => (
-                    <div 
-                      key={movement.id} 
-                      className="flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50"
-                    >
-                      <div className="flex items-center gap-4">
-                        {movement.movement_type === 'in' ? (
-                          <ArrowUpCircle className="h-6 w-6 text-green-600" />
-                        ) : (
-                          <ArrowDownCircle className="h-6 w-6 text-red-600" />
-                        )}
-                        <div>
-                          <p className="font-medium">{movement.reason}</p>
-                          <p className="text-sm text-gray-500">{movement.notes || 'Sin notas'}</p>
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <p className={`text-lg font-bold ${movement.movement_type === 'in' ? 'text-green-600' : 'text-red-600'}`}>
-                          {movement.movement_type === 'in' ? '+' : '-'}{movement.quantity}
-                        </p>
-                        <p className="text-xs text-gray-500">
-                          {movement.previous_stock} → {movement.new_stock}
-                        </p>
-                        <p className="text-xs text-gray-400">
-                          {new Date(movement.created_at).toLocaleDateString('es-CO')}
-                        </p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="text-center py-8 text-gray-500">
-                  No hay movimientos registrados
                 </div>
               )}
             </CardContent>
@@ -492,7 +723,6 @@ const InventoryDashboard = () => {
           
           {kardexData && (
             <div>
-              {/* Item Info */}
               <div className="grid grid-cols-4 gap-4 mb-6 p-4 bg-gray-50 rounded-lg">
                 <div>
                   <p className="text-xs text-gray-500">Código</p>
@@ -508,11 +738,10 @@ const InventoryDashboard = () => {
                 </div>
                 <div>
                   <p className="text-xs text-gray-500">Valor Actual</p>
-                  <p className="font-semibold">${kardexData.totals.current_value.toLocaleString()}</p>
+                  <p className="font-semibold">${kardexData.totals.current_value?.toLocaleString()}</p>
                 </div>
               </div>
 
-              {/* Kardex Table */}
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
@@ -537,7 +766,7 @@ const InventoryDashboard = () => {
                           {entry.quantity_out > 0 ? `-${entry.quantity_out}` : ''}
                         </td>
                         <td className="p-2 text-right font-medium">{entry.new_balance}</td>
-                        <td className="p-2 text-right">${entry.total_value.toLocaleString()}</td>
+                        <td className="p-2 text-right">${entry.total_value?.toLocaleString()}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -547,7 +776,7 @@ const InventoryDashboard = () => {
                       <td className="p-2 text-right">+{kardexData.totals.total_entries}</td>
                       <td className="p-2 text-right">-{kardexData.totals.total_exits}</td>
                       <td className="p-2 text-right">{kardexData.totals.current_balance}</td>
-                      <td className="p-2 text-right">${kardexData.totals.current_value.toLocaleString()}</td>
+                      <td className="p-2 text-right">${kardexData.totals.current_value?.toLocaleString()}</td>
                     </tr>
                   </tfoot>
                 </table>
