@@ -307,3 +307,258 @@ async def get_inventory_valuation(current_user: dict = Depends(require_permissio
         "total_value": total_value,
         "item_count": len(items)
     }
+
+# =====================================================
+# IMPORT / EXPORT ENDPOINTS
+# =====================================================
+from fastapi.responses import StreamingResponse
+from io import BytesIO
+import openpyxl
+from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
+from openpyxl.utils import get_column_letter
+
+# Excel template columns
+INVENTORY_EXCEL_COLUMNS = [
+    ("code", "Código", "Texto", "INV-001"),
+    ("name", "Nombre", "Texto", "Bolsa Biodegradable"),
+    ("category", "Categoría", "Texto (insumos/equipos/uniformes/herramientas/otros)", "insumos"),
+    ("current_stock", "Stock Actual", "Número entero", "100"),
+    ("min_stock", "Stock Mínimo", "Número entero", "10"),
+    ("cost_per_unit", "Costo Unitario", "Número decimal", "2.50"),
+    ("supplier", "Proveedor", "Texto (opcional)", "Proveedor ABC"),
+    ("location", "Ubicación", "Texto (opcional)", "Bodega A"),
+    ("description", "Descripción", "Texto (opcional)", "Bolsas ecológicas")
+]
+
+@router.get("/template/download")
+async def download_inventory_template(current_user: dict = Depends(require_permission("inventory:read"))):
+    """Download Excel template for inventory import"""
+    wb = openpyxl.Workbook()
+    
+    # Instructions sheet
+    ws_instructions = wb.active
+    ws_instructions.title = "Instrucciones"
+    
+    instructions = [
+        "PLANTILLA DE IMPORTACIÓN DE INVENTARIO - LUUP",
+        "",
+        "Instrucciones:",
+        "1. Use la hoja 'Datos' para ingresar los items de inventario",
+        "2. No modifique los encabezados de las columnas",
+        "3. Campos obligatorios: Código, Nombre, Categoría, Stock Actual",
+        "4. Categorías válidas: insumos, equipos, uniformes, herramientas, otros",
+        "5. El código debe ser único para cada item",
+        "6. Los items con código existente serán actualizados",
+        "",
+        "Columnas disponibles:",
+    ]
+    
+    for row_idx, text in enumerate(instructions, 1):
+        ws_instructions.cell(row=row_idx, column=1, value=text)
+        if row_idx == 1:
+            ws_instructions.cell(row=row_idx, column=1).font = Font(bold=True, size=14)
+    
+    start_row = len(instructions) + 1
+    headers = ["Campo", "Descripción", "Tipo", "Ejemplo"]
+    for col_idx, header in enumerate(headers, 1):
+        cell = ws_instructions.cell(row=start_row, column=col_idx, value=header)
+        cell.font = Font(bold=True)
+        cell.fill = PatternFill(start_color="1A4D2E", end_color="1A4D2E", fill_type="solid")
+        cell.font = Font(bold=True, color="FFFFFF")
+    
+    for row_idx, (field, header, format_hint, example) in enumerate(INVENTORY_EXCEL_COLUMNS, start_row + 1):
+        ws_instructions.cell(row=row_idx, column=1, value=header)
+        ws_instructions.cell(row=row_idx, column=2, value=field)
+        ws_instructions.cell(row=row_idx, column=3, value=format_hint)
+        ws_instructions.cell(row=row_idx, column=4, value=example)
+    
+    # Adjust column widths
+    ws_instructions.column_dimensions['A'].width = 25
+    ws_instructions.column_dimensions['B'].width = 20
+    ws_instructions.column_dimensions['C'].width = 40
+    ws_instructions.column_dimensions['D'].width = 25
+    
+    # Data sheet
+    ws_data = wb.create_sheet("Datos")
+    
+    # Headers
+    header_fill = PatternFill(start_color="1A4D2E", end_color="1A4D2E", fill_type="solid")
+    header_font = Font(bold=True, color="FFFFFF")
+    
+    for col_idx, (field, header, _, _) in enumerate(INVENTORY_EXCEL_COLUMNS, 1):
+        cell = ws_data.cell(row=1, column=col_idx, value=header)
+        cell.fill = header_fill
+        cell.font = header_font
+        cell.alignment = Alignment(horizontal="center")
+        ws_data.column_dimensions[get_column_letter(col_idx)].width = 18
+    
+    # Add example row
+    example_data = ["INV-001", "Bolsa Biodegradable", "insumos", 100, 10, 2.50, "Proveedor ABC", "Bodega A", "Bolsas ecológicas"]
+    for col_idx, value in enumerate(example_data, 1):
+        ws_data.cell(row=2, column=col_idx, value=value)
+    
+    # Save to bytes
+    output = BytesIO()
+    wb.save(output)
+    output.seek(0)
+    
+    return StreamingResponse(
+        output,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": "attachment; filename=plantilla_inventario_luup.xlsx"}
+    )
+
+@router.get("/export")
+async def export_inventory(current_user: dict = Depends(require_permission("inventory:read"))):
+    """Export current inventory to Excel"""
+    items = await db.items.find({}, {"_id": 0}).to_list(1000)
+    
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Inventario"
+    
+    # Headers
+    headers = ["Código", "Nombre", "Categoría", "Stock Actual", "Stock Asignado", "Stock Mínimo", 
+               "Costo Unitario", "Valor Total", "Proveedor", "Ubicación", "Descripción"]
+    
+    header_fill = PatternFill(start_color="1A4D2E", end_color="1A4D2E", fill_type="solid")
+    header_font = Font(bold=True, color="FFFFFF")
+    
+    for col_idx, header in enumerate(headers, 1):
+        cell = ws.cell(row=1, column=col_idx, value=header)
+        cell.fill = header_fill
+        cell.font = header_font
+        cell.alignment = Alignment(horizontal="center")
+        ws.column_dimensions[get_column_letter(col_idx)].width = 18
+    
+    # Data rows
+    for row_idx, item in enumerate(items, 2):
+        ws.cell(row=row_idx, column=1, value=item.get("code", ""))
+        ws.cell(row=row_idx, column=2, value=item.get("name", ""))
+        ws.cell(row=row_idx, column=3, value=item.get("category", ""))
+        ws.cell(row=row_idx, column=4, value=item.get("current_stock", 0))
+        ws.cell(row=row_idx, column=5, value=item.get("assigned_stock", 0))
+        ws.cell(row=row_idx, column=6, value=item.get("min_stock", 0))
+        ws.cell(row=row_idx, column=7, value=item.get("cost_per_unit", 0))
+        ws.cell(row=row_idx, column=8, value=item.get("current_stock", 0) * item.get("cost_per_unit", 0))
+        ws.cell(row=row_idx, column=9, value=item.get("supplier", ""))
+        ws.cell(row=row_idx, column=10, value=item.get("location", ""))
+        ws.cell(row=row_idx, column=11, value=item.get("description", ""))
+    
+    # Save to bytes
+    output = BytesIO()
+    wb.save(output)
+    output.seek(0)
+    
+    from datetime import datetime
+    filename = f"inventario_luup_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx"
+    
+    return StreamingResponse(
+        output,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f"attachment; filename={filename}"}
+    )
+
+from fastapi import UploadFile, File
+
+@router.post("/import")
+async def import_inventory(
+    file: UploadFile = File(...),
+    current_user: dict = Depends(require_permission("inventory:create"))
+):
+    """Import inventory items from Excel file"""
+    if not file.filename.endswith(('.xlsx', '.xls')):
+        raise HTTPException(status_code=400, detail="Solo se permiten archivos Excel (.xlsx, .xls)")
+    
+    try:
+        contents = await file.read()
+        wb = openpyxl.load_workbook(BytesIO(contents))
+        
+        # Try to find data sheet
+        ws = wb["Datos"] if "Datos" in wb.sheetnames else wb.active
+        
+        # Get headers from first row
+        headers = [cell.value for cell in ws[1]]
+        
+        # Map Spanish headers to field names
+        header_map = {
+            "Código": "code",
+            "Nombre": "name", 
+            "Categoría": "category",
+            "Stock Actual": "current_stock",
+            "Stock Mínimo": "min_stock",
+            "Costo Unitario": "cost_per_unit",
+            "Proveedor": "supplier",
+            "Ubicación": "location",
+            "Descripción": "description"
+        }
+        
+        # Process rows
+        imported = 0
+        updated = 0
+        errors = []
+        
+        for row_idx, row in enumerate(ws.iter_rows(min_row=2, values_only=True), 2):
+            if not any(row):  # Skip empty rows
+                continue
+            
+            row_data = {}
+            for col_idx, value in enumerate(row):
+                if col_idx < len(headers) and headers[col_idx] in header_map:
+                    field = header_map[headers[col_idx]]
+                    row_data[field] = value
+            
+            # Validate required fields
+            if not row_data.get("code") or not row_data.get("name"):
+                errors.append(f"Fila {row_idx}: Código y Nombre son obligatorios")
+                continue
+            
+            # Set defaults
+            row_data["current_stock"] = int(row_data.get("current_stock") or 0)
+            row_data["min_stock"] = int(row_data.get("min_stock") or 0)
+            row_data["cost_per_unit"] = float(row_data.get("cost_per_unit") or 0)
+            row_data["category"] = row_data.get("category") or "otros"
+            row_data["assigned_stock"] = 0
+            
+            # Validate category
+            valid_categories = ["insumos", "equipos", "uniformes", "herramientas", "otros"]
+            if row_data["category"] not in valid_categories:
+                row_data["category"] = "otros"
+            
+            # Check if exists
+            existing = await db.items.find_one({"code": row_data["code"]}, {"_id": 0})
+            
+            if existing:
+                # Update existing
+                await db.items.update_one(
+                    {"code": row_data["code"]},
+                    {"$set": {
+                        "name": row_data["name"],
+                        "category": row_data["category"],
+                        "current_stock": row_data["current_stock"],
+                        "min_stock": row_data["min_stock"],
+                        "cost_per_unit": row_data["cost_per_unit"],
+                        "supplier": row_data.get("supplier"),
+                        "location": row_data.get("location"),
+                        "description": row_data.get("description")
+                    }}
+                )
+                updated += 1
+            else:
+                # Create new
+                import uuid
+                from datetime import datetime
+                row_data["id"] = str(uuid.uuid4())
+                row_data["created_at"] = datetime.utcnow().isoformat()
+                await db.items.insert_one(row_data)
+                imported += 1
+        
+        return {
+            "message": f"Importación completada",
+            "imported": imported,
+            "updated": updated,
+            "errors": errors
+        }
+        
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"Error al procesar archivo: {str(e)}")
