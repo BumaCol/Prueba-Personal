@@ -714,38 +714,183 @@ const AttendanceV2 = () => {
               <div className="border rounded-lg p-3">
                 <Label className="mb-2 block flex items-center gap-2">
                   <Package className="h-4 w-4" />
-                  Items Entregados - Marcar Estado de Devolución
+                  Items Entregados - Especificar Cantidades por Estado
                 </Label>
-                <div className="space-y-3">
-                  {itemsToReturn.map(item => (
-                    <div key={item.item_id} className="p-3 bg-gray-50 rounded-lg">
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="font-medium">{item.item_name}</span>
-                        <span className="text-sm text-gray-500">Cantidad: {item.quantity}</span>
+                <div className="space-y-4">
+                  {itemsToReturn.map(item => {
+                    const totalAssigned = item.returned + item.used + item.damaged + item.lost;
+                    const remaining = item.quantity - totalAssigned;
+                    
+                    return (
+                      <div key={item.item_id} className="p-4 bg-gray-50 rounded-lg">
+                        <div className="flex items-center justify-between mb-3">
+                          <span className="font-semibold text-lg">{item.item_name}</span>
+                          <div className="text-right">
+                            <span className="text-sm font-medium">Total entregado: {item.quantity}</span>
+                            {remaining > 0 && (
+                              <p className="text-xs text-orange-600">Faltan asignar: {remaining}</p>
+                            )}
+                            {remaining === 0 && (
+                              <p className="text-xs text-green-600">✓ Completo</p>
+                            )}
+                          </div>
+                        </div>
+                        
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                          {/* Devuelto */}
+                          <div className="space-y-1">
+                            <label className="text-xs font-medium text-green-700 flex items-center gap-1">
+                              <CheckCircle className="h-3 w-3" /> Devuelto
+                            </label>
+                            <div className="flex items-center gap-1">
+                              <Button 
+                                size="sm" 
+                                variant="outline" 
+                                className="h-8 w-8 p-0"
+                                onClick={() => updateItemReturnQuantity(item.item_id, 'returned', item.returned - 1)}
+                              >
+                                <Minus className="h-3 w-3" />
+                              </Button>
+                              <Input
+                                type="number"
+                                min="0"
+                                max={item.quantity}
+                                value={item.returned}
+                                onChange={(e) => updateItemReturnQuantity(item.item_id, 'returned', e.target.value)}
+                                className="h-8 w-14 text-center text-sm"
+                              />
+                              <Button 
+                                size="sm" 
+                                variant="outline" 
+                                className="h-8 w-8 p-0"
+                                onClick={() => updateItemReturnQuantity(item.item_id, 'returned', item.returned + 1)}
+                              >
+                                <Plus className="h-3 w-3" />
+                              </Button>
+                            </div>
+                          </div>
+                          
+                          {/* Gastado */}
+                          <div className="space-y-1">
+                            <label className="text-xs font-medium text-blue-700 flex items-center gap-1">
+                              <Package className="h-3 w-3" /> Gastado
+                            </label>
+                            <div className="flex items-center gap-1">
+                              <Button 
+                                size="sm" 
+                                variant="outline" 
+                                className="h-8 w-8 p-0"
+                                onClick={() => updateItemReturnQuantity(item.item_id, 'used', item.used - 1)}
+                              >
+                                <Minus className="h-3 w-3" />
+                              </Button>
+                              <Input
+                                type="number"
+                                min="0"
+                                max={item.quantity}
+                                value={item.used}
+                                onChange={(e) => updateItemReturnQuantity(item.item_id, 'used', e.target.value)}
+                                className="h-8 w-14 text-center text-sm"
+                              />
+                              <Button 
+                                size="sm" 
+                                variant="outline" 
+                                className="h-8 w-8 p-0"
+                                onClick={() => updateItemReturnQuantity(item.item_id, 'used', item.used + 1)}
+                              >
+                                <Plus className="h-3 w-3" />
+                              </Button>
+                            </div>
+                          </div>
+                          
+                          {/* Dañado */}
+                          <div className="space-y-1">
+                            <label className="text-xs font-medium text-yellow-700 flex items-center gap-1">
+                              <AlertTriangle className="h-3 w-3" /> Dañado
+                            </label>
+                            <div className="flex items-center gap-1">
+                              <Button 
+                                size="sm" 
+                                variant="outline" 
+                                className="h-8 w-8 p-0"
+                                onClick={() => updateItemReturnQuantity(item.item_id, 'damaged', item.damaged - 1)}
+                              >
+                                <Minus className="h-3 w-3" />
+                              </Button>
+                              <Input
+                                type="number"
+                                min="0"
+                                max={item.quantity}
+                                value={item.damaged}
+                                onChange={(e) => updateItemReturnQuantity(item.item_id, 'damaged', e.target.value)}
+                                className="h-8 w-14 text-center text-sm"
+                              />
+                              <Button 
+                                size="sm" 
+                                variant="outline" 
+                                className="h-8 w-8 p-0"
+                                onClick={() => updateItemReturnQuantity(item.item_id, 'damaged', item.damaged + 1)}
+                              >
+                                <Plus className="h-3 w-3" />
+                              </Button>
+                            </div>
+                          </div>
+                          
+                          {/* Perdido */}
+                          <div className="space-y-1">
+                            <label className="text-xs font-medium text-red-700 flex items-center gap-1">
+                              <XCircle className="h-3 w-3" /> Perdido
+                            </label>
+                            <div className="flex items-center gap-1">
+                              <Button 
+                                size="sm" 
+                                variant="outline" 
+                                className="h-8 w-8 p-0"
+                                onClick={() => updateItemReturnQuantity(item.item_id, 'lost', item.lost - 1)}
+                              >
+                                <Minus className="h-3 w-3" />
+                              </Button>
+                              <Input
+                                type="number"
+                                min="0"
+                                max={item.quantity}
+                                value={item.lost}
+                                onChange={(e) => updateItemReturnQuantity(item.item_id, 'lost', e.target.value)}
+                                className="h-8 w-14 text-center text-sm"
+                              />
+                              <Button 
+                                size="sm" 
+                                variant="outline" 
+                                className="h-8 w-8 p-0"
+                                onClick={() => updateItemReturnQuantity(item.item_id, 'lost', item.lost + 1)}
+                              >
+                                <Plus className="h-3 w-3" />
+                              </Button>
+                            </div>
+                          </div>
+                        </div>
+                        
+                        {/* Quick actions */}
+                        {remaining > 0 && (
+                          <div className="mt-3 flex gap-2 flex-wrap">
+                            <span className="text-xs text-gray-500">Asignar {remaining} restante(s) a:</span>
+                            <Button size="sm" variant="outline" className="h-6 text-xs text-green-700" onClick={() => autoDistributeRemaining(item.item_id, 'returned')}>
+                              Devuelto
+                            </Button>
+                            <Button size="sm" variant="outline" className="h-6 text-xs text-blue-700" onClick={() => autoDistributeRemaining(item.item_id, 'used')}>
+                              Gastado
+                            </Button>
+                            <Button size="sm" variant="outline" className="h-6 text-xs text-yellow-700" onClick={() => autoDistributeRemaining(item.item_id, 'damaged')}>
+                              Dañado
+                            </Button>
+                            <Button size="sm" variant="outline" className="h-6 text-xs text-red-700" onClick={() => autoDistributeRemaining(item.item_id, 'lost')}>
+                              Perdido
+                            </Button>
+                          </div>
+                        )}
                       </div>
-                      <div className="flex flex-wrap gap-2">
-                        {['returned', 'used', 'damaged', 'lost'].map(status => (
-                          <Button
-                            key={status}
-                            size="sm"
-                            variant={item.status === status ? 'default' : 'outline'}
-                            className={item.status === status ? (
-                              status === 'returned' ? 'bg-green-600' :
-                              status === 'used' ? 'bg-blue-600' :
-                              status === 'damaged' ? 'bg-yellow-600' :
-                              'bg-red-600'
-                            ) : ''}
-                            onClick={() => updateItemReturnStatus(item.item_id, status)}
-                          >
-                            {status === 'returned' && '✓ Devuelto'}
-                            {status === 'used' && 'Gastado'}
-                            {status === 'damaged' && 'Dañado'}
-                            {status === 'lost' && 'Perdido'}
-                          </Button>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             ) : (
