@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { getItems, createItem, getLowStockItems, createMovement, getMovements } from '../services/api';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Button } from '../components/ui/button';
@@ -7,16 +7,20 @@ import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
-import { Plus, Package, AlertTriangle, TrendingUp, ArrowUpCircle, ArrowDownCircle } from 'lucide-react';
+import { Plus, Package, AlertTriangle, TrendingUp, ArrowUpCircle, ArrowDownCircle, Download, Upload, FileSpreadsheet } from 'lucide-react';
 import { toast } from 'sonner';
+
+const API_URL = process.env.REACT_APP_BACKEND_URL;
 
 const Inventory = () => {
   const [items, setItems] = useState([]);
   const [movements, setMovements] = useState([]);
   const [lowStockAlert, setLowStockAlert] = useState({ count: 0, items: [] });
   const [loading, setLoading] = useState(true);
+  const [importing, setImporting] = useState(false);
   const [isItemDialogOpen, setIsItemDialogOpen] = useState(false);
   const [isMovementDialogOpen, setIsMovementDialogOpen] = useState(false);
+  const fileInputRef = useRef(null);
   const [itemFormData, setItemFormData] = useState({
     code: '',
     name: '',
