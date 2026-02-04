@@ -113,6 +113,103 @@ const Inventory = () => {
 
   const totalValue = items.reduce((sum, item) => sum + item.current_stock * item.unit_cost, 0);
 
+  // Download template
+  const handleDownloadTemplate = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const response = await fetch(`${API_URL}/api/inventory/template/download`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      
+      if (response.ok) {
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'plantilla_inventario_luup.xlsx';
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(url);
+        document.body.removeChild(a);
+        toast.success('Plantilla descargada');
+      } else {
+        toast.error('Error al descargar plantilla');
+      }
+    } catch (error) {
+      toast.error('Error al descargar plantilla');
+    }
+  };
+
+  // Export inventory
+  const handleExportInventory = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const response = await fetch(`${API_URL}/api/inventory/export`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      
+      if (response.ok) {
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `inventario_luup_${new Date().toISOString().split('T')[0]}.xlsx`;
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(url);
+        document.body.removeChild(a);
+        toast.success('Inventario exportado');
+      } else {
+        toast.error('Error al exportar inventario');
+      }
+    } catch (error) {
+      toast.error('Error al exportar inventario');
+    }
+  };
+
+  // Import inventory
+  const handleImportFile = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    if (!file.name.endsWith('.xlsx') && !file.name.endsWith('.xls')) {
+      toast.error('Solo se permiten archivos Excel (.xlsx, .xls)');
+      return;
+    }
+
+    setImporting(true);
+    try {
+      const token = localStorage.getItem('token');
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const response = await fetch(`${API_URL}/api/inventory/import`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${token}` },
+        body: formData
+      });
+
+      const result = await response.json();
+      
+      if (response.ok) {
+        toast.success(`Importación completada: ${result.imported} nuevos, ${result.updated} actualizados`);
+        if (result.errors?.length > 0) {
+          result.errors.forEach(err => toast.warning(err));
+        }
+        fetchData();
+      } else {
+        toast.error(result.detail || 'Error en importación');
+      }
+    } catch (error) {
+      toast.error('Error al importar archivo');
+    } finally {
+      setImporting(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  };
+
   if (loading) {
     return <div className="flex items-center justify-center h-full"><div className="text-gray-500">Cargando...</div></div>;
   }
