@@ -210,9 +210,13 @@ const AttendanceV2 = () => {
       );
       if (response.ok) {
         const data = await response.json();
+        // Initialize with breakdown by status
         setItemsToReturn(data.items_delivered.map(item => ({
           ...item,
-          status: 'returned' // default to returned
+          returned: item.quantity, // Default all to returned
+          used: 0,
+          damaged: 0,
+          lost: 0
         })));
       }
     } catch (error) {
@@ -220,15 +224,72 @@ const AttendanceV2 = () => {
     }
   };
 
-  const updateItemReturnStatus = (itemId, status) => {
-    setItemsToReturn(itemsToReturn.map(i => 
-      i.item_id === itemId ? {...i, status} : i
-    ));
+  const updateItemReturnQuantity = (itemId, field, value) => {
+    setItemsToReturn(itemsToReturn.map(item => {
+      if (item.item_id !== itemId) return item;
+      
+      const newValue = Math.max(0, parseInt(value) || 0);
+      const updatedItem = { ...item, [field]: newValue };
+      
+      // Calculate total assigned
+      const totalAssigned = updatedItem.returned + updatedItem.used + updatedItem.damaged + updatedItem.lost;
+      
+      // If total exceeds original quantity, adjust
+      if (totalAssigned > item.quantity) {
+        const excess = totalAssigned - item.quantity;
+        updatedItem[field] = Math.max(0, newValue - excess);
+      }
+      
+      return updatedItem;
+    }));
+  };
+
+  const autoDistributeRemaining = (itemId, targetField) => {
+    setItemsToReturn(itemsToReturn.map(item => {
+      if (item.item_id !== itemId) return item;
+      
+      const currentTotal = item.returned + item.used + item.damaged + item.lost;
+      const remaining = item.quantity - currentTotal;
+      
+      if (remaining > 0) {
+        return { ...item, [targetField]: item[targetField] + remaining };
+      }
+      return item;
+    }));
   };
 
   const handleCheckOut = async () => {
+    // Validate all items have quantities assigned
+    const invalidItems = itemsToReturn.filter(item => {
+      const total = item.returned + item.used + item.damaged + item.lost;
+      return total !== item.quantity;
+    });
+    
+    if (invalidItems.length > 0) {
+      toast.error('Debes asignar estado a todos los items entregados');
+      return;
+    }
+    
     try {
       const token = localStorage.getItem('token');
+      
+      // Build items_returned array with individual entries for each status
+      const itemsReturned = [];
+      itemsToReturn.forEach(item => {
+        if (item.returned > 0) {
+          itemsReturned.push({ item_id: item.item_id, quantity: item.returned, status: 'returned' });
+        }
+        if (item.used > 0) {
+          itemsReturned.push({ item_id: item.item_id, quantity: item.used, status: 'used' });
+        }
+        if (item.damaged > 0) {
+          itemsReturned.push({ item_id: item.item_id, quantity: item.damaged, status: 'damaged' });
+        }
+        if (item.lost > 0) {
+          itemsReturned.push({ item_id: item.item_id, quantity: item.lost, status: 'lost' });
+        }
+      });
+      
       const response = await fetch(
         `${API_URL}/api/attendance/check-out/${selectedStaff.attendance_id}`,
         {
@@ -238,11 +299,7 @@ const AttendanceV2 = () => {
             'Content-Type': 'application/json'
           },
           body: JSON.stringify({
-            items_returned: itemsToReturn.map(i => ({
-              item_id: i.item_id,
-              quantity: i.quantity,
-              status: i.status
-            })),
+            items_returned: itemsReturned,
             notes: ''
           })
         }
