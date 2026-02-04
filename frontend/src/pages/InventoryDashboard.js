@@ -504,14 +504,14 @@ const InventoryDashboard = () => {
                 <div>
                   <Label className="text-xs">Evento</Label>
                   <Select 
-                    value={filters.event_id} 
-                    onValueChange={(v) => setFilters({...filters, event_id: v})}
+                    value={filters.event_id || "all"} 
+                    onValueChange={(v) => setFilters({...filters, event_id: v === "all" ? "" : v})}
                   >
                     <SelectTrigger className="h-9">
                       <SelectValue placeholder="Todos" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="">Todos</SelectItem>
+                      <SelectItem value="all">Todos</SelectItem>
                       {events.map(e => (
                         <SelectItem key={e.id} value={e.id}>{e.name}</SelectItem>
                       ))}
