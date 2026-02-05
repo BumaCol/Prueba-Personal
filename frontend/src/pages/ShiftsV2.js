@@ -63,7 +63,9 @@ const ShiftsV2 = () => {
         getStaff()
       ]);
       setEvents(eventsRes.data);
-      setStaff(staffRes.data);
+      // Filter only active staff for assignment
+      const activeStaff = staffRes.data.filter(s => s.status === 'active');
+      setStaff(activeStaff);
       if (eventsRes.data.length > 0) {
         setSelectedEvent(eventsRes.data[0].id);
       }
