@@ -182,7 +182,17 @@ Aplicación web para LUUP (RECI SAS) enfocada en la operación de eventos, inven
     └── package.json
 ```
 
-## Tareas Completadas (2026-02-03) - Sesión Actual
+## Tareas Completadas (2026-02-05) - Sesión Actual
+1. ✅ **Mejoras al Módulo de Inventario:**
+   - Endpoint DELETE para eliminar ítems (protegido para super_admin)
+   - Endpoint para exportar movimientos a Excel
+   - Historial de asignaciones con filtro por ítem específico
+   - UI con vista lista/cuadrícula ya existente verificada
+   - Buscador por nombre/código verificado
+   - Dashboard con filtros mejorados funcionando
+2. ✅ Testing completo: 17/17 tests backend pasando, UI 100% funcional
+
+## Tareas Completadas (2026-02-03) - Sesión Anterior
 1. ✅ Corrección de bug de Mixed Content (redirect_slashes=False)
 2. ✅ Verificación de check-in con items de inventario (funcionando)
 3. ✅ Testing completo: 19/19 tests backend, 100% frontend
