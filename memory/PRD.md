@@ -201,6 +201,7 @@ Aplicación web para LUUP (RECI SAS) enfocada en la operación de eventos, inven
 ## Tareas Pendientes
 
 ### P1 - Alta Prioridad
+- [ ] Verificar flujo de Check-out mejorado (especificar cantidades: devuelto, gastado, perdido) - Prueba end-to-end pendiente
 - [ ] Historial de eventos por empleado
 
 ### P2 - Media Prioridad
@@ -209,6 +210,7 @@ Aplicación web para LUUP (RECI SAS) enfocada en la operación de eventos, inven
 - [ ] Reportes personalizados
 
 ### P3 - Baja Prioridad
+- [ ] Refactorizar manejo de rutas en backend (middleware para normalizar URLs)
 - [ ] Integración con servicios de notificación externos (email/push)
 
 ## Notas Técnicas
