@@ -495,11 +495,40 @@ async def update_staff(staff_id: str, staff_data: StaffUpdate, current_user: dic
     return staff
 
 @router.delete("/{staff_id}")
-async def delete_staff(staff_id: str, current_user: dict = Depends(get_current_user)):
+async def delete_staff(staff_id: str, current_user: dict = Depends(require_permission("staff:delete"))):
+    """Delete staff member - Only super_admin can delete"""
+    # Verify user is super_admin
+    if current_user.get("role") != "super_admin":
+        raise HTTPException(
+            status_code=403, 
+            detail="Solo el administrador principal puede eliminar personal"
+        )
+    
+    # Check if staff exists
+    staff = await db.staff.find_one({"id": staff_id}, {"_id": 0})
+    if not staff:
+        raise HTTPException(status_code=404, detail="Personal no encontrado")
+    
+    # Check if staff has active shift assignments
+    active_assignments = await db.shift_assignments.count_documents({
+        "staff_id": staff_id,
+        "status": "active"
+    })
+    if active_assignments > 0:
+        raise HTTPException(
+            status_code=400, 
+            detail=f"No se puede eliminar. El personal tiene {active_assignments} turno(s) activo(s). Cancele los turnos primero."
+        )
+    
+    # Delete the staff member
     result = await db.staff.delete_one({"id": staff_id})
     if result.deleted_count == 0:
-        raise HTTPException(status_code=404, detail="Staff not found")
-    return {"message": "Staff deleted successfully"}
+        raise HTTPException(status_code=404, detail="Personal no encontrado")
+    
+    # Also delete related records (documents, etc.)
+    await db.staff_documents.delete_many({"staff_id": staff_id})
+    
+    return {"message": "Personal eliminado exitosamente", "staff_name": staff.get("full_name")}
 
 # Document upload endpoint
 @router.post("/{staff_id}/documents")
