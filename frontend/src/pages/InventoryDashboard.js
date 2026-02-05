@@ -118,6 +118,20 @@ const InventoryDashboard = () => {
     }
   };
 
+  const fetchItems = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const response = await fetch(`${API_URL}/api/inventory/items`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (response.ok) {
+        setItems(await response.json());
+      }
+    } catch (error) {
+      console.error('Error fetching items');
+    }
+  };
+
   const fetchAssignmentsHistory = async () => {
     try {
       const token = localStorage.getItem('token');
