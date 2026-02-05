@@ -166,6 +166,8 @@ const InventoryDashboard = () => {
       if (filters.event_id) params.append('event_id', filters.event_id);
       if (filters.staff_name) params.append('staff_name', filters.staff_name);
       if (filters.staff_document) params.append('staff_document', filters.staff_document);
+      if (filters.item_id) params.append('item_id', filters.item_id);
+      if (filters.item_name) params.append('item_name', filters.item_name);
       if (filters.status) params.append('status', filters.status);
       if (filters.date_from) params.append('date_from', filters.date_from);
       if (filters.date_to) params.append('date_to', filters.date_to);
