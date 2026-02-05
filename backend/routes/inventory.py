@@ -397,6 +397,8 @@ async def export_inventory_assignments(
     event_id: str = None,
     staff_name: str = None,
     staff_document: str = None,
+    item_id: str = None,
+    item_name: str = None,
     status: str = None,
     date_from: str = None,
     date_to: str = None,
@@ -415,8 +417,14 @@ async def export_inventory_assignments(
         query["event_id"] = event_id
     if status:
         query["status"] = status
+    if item_id:
+        query["item_id"] = item_id
     
     assignments = await db.inventory_assignments.find(query, {"_id": 0}).sort("assigned_at", -1).to_list(10000)
+    
+    # Filter by item name
+    if item_name:
+        assignments = [a for a in assignments if item_name.lower() in a.get("item_name", "").lower()]
     
     # Filter by staff
     if staff_name or staff_document:
