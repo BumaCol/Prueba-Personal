@@ -7,7 +7,7 @@ security = HTTPBearer()
 
 # Role hierarchy and permissions
 ROLE_PERMISSIONS = {
-    "super_admin": ["*"],  # All permissions
+    "super_admin": ["*", "inventory:delete", "staff:delete"],  # All permissions including delete
     "admin_ops": [
         "events:*", "staff:*", "inventory:*", "incidents:*", 
         "attendance:*", "shifts:*", "dashboard:read", "reports:*"
