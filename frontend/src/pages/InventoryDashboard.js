@@ -59,6 +59,7 @@ const InventoryDashboard = () => {
   const [assignmentsSummary, setAssignmentsSummary] = useState(null);
   const [assignmentsHistory, setAssignmentsHistory] = useState([]);
   const [events, setEvents] = useState([]);
+  const [items, setItems] = useState([]);
   const [selectedItem, setSelectedItem] = useState(null);
   const [kardexData, setKardexData] = useState(null);
   const [isKardexOpen, setIsKardexOpen] = useState(false);
@@ -69,6 +70,8 @@ const InventoryDashboard = () => {
     event_id: '',
     staff_name: '',
     staff_document: '',
+    item_id: '',
+    item_name: '',
     status: '',
     date_from: '',
     date_to: ''
@@ -77,6 +80,7 @@ const InventoryDashboard = () => {
   useEffect(() => {
     fetchData();
     fetchEvents();
+    fetchItems();
   }, []);
 
   const fetchData = async () => {
