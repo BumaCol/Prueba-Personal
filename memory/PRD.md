@@ -76,15 +76,26 @@ Aplicación web para LUUP (RECI SAS) enfocada en la operación de eventos, inven
 - **Nuevo campo:** `assigned_stock` para items asignados a personal
 - Movimientos de entrada/salida
 - Alertas de stock bajo
+- **Vista lista/cuadrícula** con selector toggle
+- **Buscador de ítems** por nombre o código
+- **Eliminación de ítems** (solo super_admin)
 - **Dashboard de Inventario completo:**
   - KPIs: Total ítems, Valor total, Stock bajo, Sin stock
   - Gráficos de distribución por categoría
   - Tabla de valorización con totales
   - **Kardex** por ítem con historial de movimientos
   - Actividad reciente
+  - **Historial de asignaciones mejorado:**
+    - Filtros por evento, ítem, empleado, documento, estado, fechas
+    - Exportación a Excel
 - **Kits de inventario:**
   - Creación de kits predefinidos (ej: "Kit VIP")
   - Aplicación de kits durante check-in
+- **Importación/Exportación:**
+  - Descarga de plantilla Excel
+  - Importación masiva de ítems
+  - Exportación del catálogo a Excel
+  - Exportación de movimientos a Excel
 
 ### ✅ F. Incidentes (100%)
 - Registro de incidentes con categoría y severidad
