@@ -5,7 +5,7 @@ from models.staff import (
     Shift, ShiftCreate, ShiftAssignment,
     Attendance, AttendanceCreate
 )
-from middleware.auth_middleware import get_current_user
+from middleware.auth_middleware import get_current_user, require_permission
 from database import get_db
 from datetime import datetime, timezone
 import io
