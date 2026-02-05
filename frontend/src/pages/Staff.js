@@ -4,12 +4,12 @@ import { getStaff } from '../services/api';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '../components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { 
   Plus, Mail, Phone, Edit, Download, Upload, FileSpreadsheet, 
   CheckCircle, AlertCircle, Search, Users, UserCheck, UserX, 
-  List, Grid, Eye, MoreVertical
+  List, Grid, Eye, Trash2
 } from 'lucide-react';
 import { toast } from 'sonner';
 
