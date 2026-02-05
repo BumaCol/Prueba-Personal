@@ -129,8 +129,8 @@ Aplicación web para LUUP (RECI SAS) enfocada en la operación de eventos, inven
 - **Password:** adminpassword
 
 ## URLs
-- **Frontend:** https://workforce-attendance.preview.emergentagent.com
-- **Backend API:** https://workforce-attendance.preview.emergentagent.com/api
+- **Frontend:** https://stock-control-v2.preview.emergentagent.com
+- **Backend API:** https://stock-control-v2.preview.emergentagent.com/api
 
 ## Endpoints Principales - Asistencia V2
 - `POST /api/attendance/assignments` - Crear asignación masiva de turnos
