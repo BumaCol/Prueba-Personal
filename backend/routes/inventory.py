@@ -63,6 +63,26 @@ async def update_item(item_id: str, item_data: ItemUpdate, current_user: dict = 
     
     return item
 
+@router.delete("/items/{item_id}")
+async def delete_item(item_id: str, current_user: dict = Depends(require_permission("inventory:delete"))):
+    """Delete an inventory item - Only super_admin can delete"""
+    # Check if user is super_admin
+    if current_user.get("role") != "super_admin":
+        raise HTTPException(status_code=403, detail="Solo el super administrador puede eliminar ítems")
+    
+    # Check if item exists
+    item = await db.items.find_one({"id": item_id}, {"_id": 0})
+    if not item:
+        raise HTTPException(status_code=404, detail="Ítem no encontrado")
+    
+    # Delete the item
+    await db.items.delete_one({"id": item_id})
+    
+    # Also delete related movements
+    await db.movements.delete_many({"item_id": item_id})
+    
+    return {"message": f"Ítem '{item.get('name')}' eliminado exitosamente"}
+
 @router.get("/items/alerts/low-stock")
 async def get_low_stock_items(current_user: dict = Depends(get_current_user)):
     items = await db.items.find({}, {"_id": 0}).to_list(1000)
@@ -128,6 +148,80 @@ async def get_movements(item_id: str = None, event_id: str = None, current_user:
             movement["created_at"] = datetime.fromisoformat(movement["created_at"])
     
     return movements
+
+@router.get("/movements/export")
+async def export_movements(
+    item_id: str = None, 
+    event_id: str = None, 
+    current_user: dict = Depends(require_permission("inventory:read"))
+):
+    """Export movements to Excel"""
+    import openpyxl
+    from openpyxl.styles import Font, PatternFill, Alignment
+    from openpyxl.utils import get_column_letter
+    from io import BytesIO
+    from datetime import datetime
+    
+    query = {}
+    if item_id:
+        query["item_id"] = item_id
+    if event_id:
+        query["event_id"] = event_id
+    
+    movements = await db.movements.find(query, {"_id": 0}).sort("created_at", -1).to_list(5000)
+    
+    # Get item names
+    item_ids = list({m["item_id"] for m in movements if m.get("item_id")})
+    items_map = {}
+    if item_ids:
+        items = await db.items.find({"id": {"$in": item_ids}}, {"_id": 0, "id": 1, "name": 1, "code": 1}).to_list(1000)
+        items_map = {i["id"]: i for i in items}
+    
+    # Create Excel
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Movimientos Inventario"
+    
+    headers = ["Fecha", "Ítem", "Código", "Tipo", "Cantidad", "Stock Anterior", "Stock Nuevo", "Motivo", "Notas"]
+    header_fill = PatternFill(start_color="1A4D2E", end_color="1A4D2E", fill_type="solid")
+    header_font = Font(bold=True, color="FFFFFF")
+    
+    for col_idx, header in enumerate(headers, 1):
+        cell = ws.cell(row=1, column=col_idx, value=header)
+        cell.fill = header_fill
+        cell.font = header_font
+        cell.alignment = Alignment(horizontal="center")
+        ws.column_dimensions[get_column_letter(col_idx)].width = 16
+    
+    type_labels = {"in": "Entrada", "out": "Salida", "adjust": "Ajuste", "transfer": "Transferencia"}
+    
+    for row_idx, mov in enumerate(movements, 2):
+        item_info = items_map.get(mov.get("item_id"), {})
+        mov_date = mov.get("created_at", "")
+        if isinstance(mov_date, str):
+            mov_date = mov_date[:19]
+        
+        ws.cell(row=row_idx, column=1, value=mov_date)
+        ws.cell(row=row_idx, column=2, value=item_info.get("name", mov.get("item_name", "")))
+        ws.cell(row=row_idx, column=3, value=item_info.get("code", mov.get("item_code", "")))
+        ws.cell(row=row_idx, column=4, value=type_labels.get(mov.get("movement_type"), mov.get("movement_type", "")))
+        ws.cell(row=row_idx, column=5, value=mov.get("quantity", 0))
+        ws.cell(row=row_idx, column=6, value=mov.get("previous_stock", 0))
+        ws.cell(row=row_idx, column=7, value=mov.get("new_stock", 0))
+        ws.cell(row=row_idx, column=8, value=mov.get("reason", ""))
+        ws.cell(row=row_idx, column=9, value=mov.get("notes", ""))
+    
+    output = BytesIO()
+    wb.save(output)
+    output.seek(0)
+    
+    filename = f"movimientos_inventario_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx"
+    
+    return StreamingResponse(
+        output,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f"attachment; filename={filename}"}
+    )
 
 
 # =====================================================
