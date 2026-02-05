@@ -19,16 +19,30 @@ const Staff = () => {
   const [staff, setStaff] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isImportDialogOpen, setIsImportDialogOpen] = useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [staffToDelete, setStaffToDelete] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [importResult, setImportResult] = useState(null);
   const [isUploading, setIsUploading] = useState(false);
   const [viewMode, setViewMode] = useState('list'); // 'list' or 'grid'
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [userRole, setUserRole] = useState(null);
   const fileInputRef = useRef(null);
   const navigate = useNavigate();
 
   useEffect(() => {
     fetchStaff();
+    // Get user role from token
+    const token = localStorage.getItem('token');
+    if (token) {
+      try {
+        const payload = JSON.parse(atob(token.split('.')[1]));
+        setUserRole(payload.role);
+      } catch (e) {
+        console.error('Error parsing token');
+      }
+    }
   }, []);
 
   const fetchStaff = async () => {
