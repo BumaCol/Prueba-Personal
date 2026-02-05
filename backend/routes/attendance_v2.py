@@ -94,7 +94,8 @@ async def create_shift_assignments(
     
     return {
         "message": f"Created {len(assignments_created)} shift assignments",
-        "assignments": assignments_created
+        "assignments": assignments_created,
+        "skipped_inactive": skipped_inactive
     }
 
 @router.get("/assignments")
