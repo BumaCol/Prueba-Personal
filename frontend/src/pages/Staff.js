@@ -533,12 +533,23 @@ const Staff = () => {
                 <div className="mt-3 pt-3 border-t flex justify-between items-center">
                   <span className="text-xs text-gray-500">{getRoleLabel(person.operative_role)}</span>
                   <div className="flex gap-1">
-                    <Button variant="ghost" size="sm" onClick={() => navigate(`/staff/${person.id}`)}>
+                    <Button variant="ghost" size="sm" onClick={() => navigate(`/staff/${person.id}`)} title="Ver">
                       <Eye className="h-4 w-4" />
                     </Button>
-                    <Button variant="ghost" size="sm" onClick={() => navigate(`/staff/edit/${person.id}`)}>
+                    <Button variant="ghost" size="sm" onClick={() => navigate(`/staff/edit/${person.id}`)} title="Editar">
                       <Edit className="h-4 w-4" />
                     </Button>
+                    {isSuperAdmin && (
+                      <Button 
+                        variant="ghost" 
+                        size="sm" 
+                        onClick={() => handleDeleteClick(person)}
+                        className="hover:text-red-600"
+                        title="Eliminar"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    )}
                   </div>
                 </div>
               </CardContent>
