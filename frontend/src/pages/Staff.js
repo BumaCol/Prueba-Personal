@@ -217,6 +217,41 @@ const Staff = () => {
     return labels[role] || role;
   };
 
+  const handleDeleteClick = (person) => {
+    setStaffToDelete(person);
+    setIsDeleteDialogOpen(true);
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!staffToDelete) return;
+    
+    setIsDeleting(true);
+    try {
+      const token = localStorage.getItem('token');
+      const response = await fetch(`${API_URL}/api/staff/${staffToDelete.id}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      
+      const result = await response.json();
+      
+      if (response.ok) {
+        toast.success(`${staffToDelete.full_name} eliminado exitosamente`);
+        fetchStaff();
+        setIsDeleteDialogOpen(false);
+        setStaffToDelete(null);
+      } else {
+        toast.error(result.detail || 'Error al eliminar');
+      }
+    } catch (error) {
+      toast.error('Error de conexión');
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const isSuperAdmin = userRole === 'super_admin';
+
   if (loading) {
     return <div className="flex items-center justify-center h-full"><div className="text-gray-500">Cargando...</div></div>;
   }
