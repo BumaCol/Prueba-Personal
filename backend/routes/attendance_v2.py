@@ -38,9 +38,21 @@ async def create_shift_assignments(
     
     # Get staff details
     assignments_created = []
+    skipped_inactive = []
+    
     for staff_id in data.staff_ids:
         staff = await db.staff.find_one({"id": staff_id}, {"_id": 0})
         if not staff:
+            continue
+        
+        # Check if staff is active - only active staff can be assigned
+        if staff.get("status") != "active":
+            skipped_inactive.append({
+                "staff_id": staff_id,
+                "name": staff.get("full_name", ""),
+                "status": staff.get("status", "unknown"),
+                "reason": "Solo personal activo puede ser asignado a turnos"
+            })
             continue
         
         # Check for existing assignment overlap
