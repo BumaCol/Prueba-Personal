@@ -470,6 +470,7 @@ const Staff = () => {
                           size="sm"
                           onClick={() => navigate(`/staff/${person.id}`)}
                           className="text-gray-600 hover:text-[#1A4D2E]"
+                          title="Ver detalles"
                         >
                           <Eye className="h-4 w-4" />
                         </Button>
@@ -478,9 +479,21 @@ const Staff = () => {
                           size="sm"
                           onClick={() => navigate(`/staff/edit/${person.id}`)}
                           className="text-gray-600 hover:text-[#1A4D2E]"
+                          title="Editar"
                         >
                           <Edit className="h-4 w-4" />
                         </Button>
+                        {isSuperAdmin && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleDeleteClick(person)}
+                            className="text-gray-600 hover:text-red-600"
+                            title="Eliminar"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        )}
                       </div>
                     </td>
                   </tr>
