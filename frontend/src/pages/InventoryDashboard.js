@@ -522,7 +522,7 @@ const InventoryDashboard = () => {
             </CardHeader>
             <CardContent>
               {/* Filters */}
-              <div className="grid grid-cols-2 md:grid-cols-6 gap-3 mb-6 p-4 bg-gray-50 rounded-lg">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6 p-4 bg-gray-50 rounded-lg">
                 <div>
                   <Label className="text-xs">Evento</Label>
                   <Select 
@@ -536,6 +536,24 @@ const InventoryDashboard = () => {
                       <SelectItem value="all">Todos</SelectItem>
                       {events.map(e => (
                         <SelectItem key={e.id} value={e.id}>{e.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                
+                <div>
+                  <Label className="text-xs">Ítem</Label>
+                  <Select 
+                    value={filters.item_id || "all"} 
+                    onValueChange={(v) => setFilters({...filters, item_id: v === "all" ? "" : v})}
+                  >
+                    <SelectTrigger className="h-9">
+                      <SelectValue placeholder="Todos" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Todos los ítems</SelectItem>
+                      {items.map(item => (
+                        <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
@@ -601,14 +619,15 @@ const InventoryDashboard = () => {
                   />
                 </div>
                 
-                <div className="md:col-span-6 flex gap-2">
-                  <Button onClick={fetchAssignmentsHistory} className="bg-[#1A4D2E] hover:bg-[#143D24]">
-                    <Search className="h-4 w-4 mr-2" />
+                <div className="flex items-end gap-2">
+                  <Button onClick={fetchAssignmentsHistory} className="bg-[#1A4D2E] hover:bg-[#143D24] h-9">
+                    <Search className="h-4 w-4 mr-1" />
                     Buscar
                   </Button>
                   <Button 
                     variant="outline" 
-                    onClick={() => setFilters({event_id: '', staff_name: '', staff_document: '', status: '', date_from: '', date_to: ''})}
+                    className="h-9"
+                    onClick={() => setFilters({event_id: '', staff_name: '', staff_document: '', item_id: '', item_name: '', status: '', date_from: '', date_to: ''})}
                   >
                     Limpiar
                   </Button>
